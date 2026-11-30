@@ -56,13 +56,15 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 - [ ] A chat message gets a streamed reply.
 
 **Verification:**
-- [ ] `docker compose config --quiet` passes, and both services are healthy/running
-- [ ] `docker compose exec open-webui curl -fsS http://freellmapi:3001/api/ping` succeeds
-- [ ] `ss -tlnH` shows only `127.0.0.1:3000` and `127.0.0.1:3001`
+- [x] `docker compose config --quiet` passes, and both services are healthy/running
+- [x] `docker compose exec open-webui curl -fsS http://freellmapi:3001/api/ping` succeeds
+- [x] `ss -tlnH` shows only `127.0.0.1:3000` and `127.0.0.1:3001`
 - [ ] Manual: log in, choose `auto`, send "hi", and get a streamed reply
 
 **Dependencies:** Task 2, Checkpoint A
-**Files:** `docker-compose.yml`, `.env.example` (if extra vars are needed)
+**Files:** `docker-compose.yml`, `tests/compose.test.sh`
+**Status:** Automated parts done. `./tests/compose.test.sh` → 26/26; both containers healthy; in-container `/v1/models` → 338 models; `auto` chat completion OK (routed to kilo/nemotron); `/api/config` shows signup=false, auth=true. **Waiting on you** for the three UI criteria above (Checkpoint B), because the first signup must be yours.
+**Notes:** no `env_file` on open-webui (its `start.sh` would pick up `PORT=3001`); `./data/open-webui` files are owned by root (the image runs as root).
 **Scope:** S
 
 ### Task 4: Image slice: generation through FreeLLMAPI

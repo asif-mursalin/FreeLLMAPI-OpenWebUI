@@ -74,12 +74,13 @@ The order is strictly sequential: each step needs the one before it running. The
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Open WebUI saves env settings (connection URL/key, image settings) to its DB on first boot, so a later `.env` change has no effect | High | Start Open WebUI only after the key is in `.env` (Checkpoint A). In Task 3, check the pinned version's behaviour and `ENABLE_PERSISTENT_CONFIG`. Document the fix in the README: Admin → Settings, or reset `./data/open-webui` with your approval. |
-| Image env var names (`IMAGES_OPENAI_API_*`, `IMAGE_GENERATION_*`) are from memory and may differ in v0.13.5 | Med | In Task 4, check them against the Open WebUI docs or the image's `config.py` before use. |
+| ~~Open WebUI saves env settings to its DB on first boot~~ **Checked in v0.13.5 source:** it doesn't. Env values are defaults until an admin *saves* that settings page; after that the DB value wins. | Low | Start Open WebUI only after the key is in `.env` (Checkpoint A). In Task 3, check the pinned version's behaviour and `ENABLE_PERSISTENT_CONFIG`. Document the fix in the README: Admin → Settings, or reset `./data/open-webui` with your approval. |
+| ~~Image env var names may differ~~ **Checked in v0.13.5 `config.py`:** `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE`, `IMAGE_GENERATION_MODEL`, `IMAGES_OPENAI_API_BASE_URL`, `IMAGES_OPENAI_API_KEY` all exist. | Low | In Task 4, check them against the Open WebUI docs or the image's `config.py` before use. |
 | `auto` isn't accepted as an image model by Open WebUI or FreeLLMAPI | Med | Fall back to a specific model id from **Models → Image** through `IMAGE_MODEL` in `.env`. |
 | None of the added providers serves images | Med | Checkpoint A explicitly asks for an image-capable provider. The smoke test reports a clear `[fail]` for images. |
+| Open WebUI's `start.sh` listens on `$PORT`; `.env` has `PORT=3001` for FreeLLMAPI | High | Open WebUI gets no `env_file`, only explicit vars. `tests/compose.test.sh` guards it. |
 | Free-tier rate limits make the smoke test flaky | Low | Short prompts, one retry on 429/5xx, and a clear message. |
-| `ENABLE_SIGNUP=false` blocks even the first admin in this version | Med | Check in Task 3. If it does, start with signup on, create the admin, then turn it off. |
+| ~~`ENABLE_SIGNUP=false` blocks the first admin~~ **Checked in `routers/auths.py`:** the first admin is never gated, and signup turns itself off after the first user. | Low | Check in Task 3. If it does, start with signup on, create the admin, then turn it off. |
 | A `${VAR:?}` guard on `FREELLMAPI_API_KEY` would stop `freellmapi` from starting alone during bootstrap | Low | Use `${FREELLMAPI_API_KEY:-}` in compose. `smoke-test.sh` checks that the key is set. |
 
 ## Open Questions

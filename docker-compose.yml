@@ -23,3 +23,28 @@ services:
       start_period: 15s
       retries: 3
     restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${OPENWEBUI_TAG:?set OPENWEBUI_TAG in .env (run ./scripts/init.sh)}
+    depends_on:
+      freellmapi:
+        condition: service_healthy
+    # No env_file here on purpose: .env has PORT=3001 for FreeLLMAPI, and
+    # Open WebUI's start.sh would listen on that instead of 8080.
+    # These env values are defaults; a setting saved in Admin -> Settings
+    # is stored in Open WebUI's DB and wins over them.
+    environment:
+      OPENAI_API_BASE_URL: http://freellmapi:3001/v1
+      OPENAI_API_KEY: ${FREELLMAPI_API_KEY:-}
+      ENABLE_OLLAMA_API: "false"
+      # The first account can still sign up and becomes admin.
+      ENABLE_SIGNUP: "false"
+      # Keep the browser talking only to Open WebUI (no CORS concerns).
+      ENABLE_DIRECT_CONNECTIONS: "false"
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env (run ./scripts/init.sh)}
+    ports:
+      - "127.0.0.1:3000:8080"
+    volumes:
+      # Data lives in this project folder (gitignored). The image runs as root.
+      - ./data/open-webui:/app/backend/data
+    restart: unless-stopped

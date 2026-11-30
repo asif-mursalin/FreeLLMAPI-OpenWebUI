@@ -48,6 +48,35 @@ check "freellmapi restarts unless stopped" \
 check "freellmapi gets ENCRYPTION_KEY from .env" \
   q '.services.freellmapi.environment.ENCRYPTION_KEY | test("^[0-9a-f]{64}$")'
 
+# --- open-webui -----------------------------------------------------------
+OPENWEBUI_TAG="$(env_value OPENWEBUI_TAG)"
+check "open-webui image is pinned to OPENWEBUI_TAG from .env ($OPENWEBUI_TAG)" \
+  q --arg img "ghcr.io/open-webui/open-webui:$OPENWEBUI_TAG" '.services["open-webui"].image == $img'
+check "open-webui publishes 127.0.0.1:3000 -> 8080" \
+  q '.services["open-webui"].ports | any(.host_ip == "127.0.0.1" and .published == "3000" and .target == 8080)'
+check "open-webui stores data in ./data/open-webui (bind mount in this folder)" \
+  q --arg src "$ROOT/data/open-webui" '.services["open-webui"].volumes | any(.type == "bind" and .target == "/app/backend/data" and .source == $src)'
+check "open-webui waits for freellmapi to be healthy" \
+  q '.services["open-webui"].depends_on.freellmapi.condition == "service_healthy"'
+check "open-webui talks to freellmapi over the compose network" \
+  q '.services["open-webui"].environment.OPENAI_API_BASE_URL == "http://freellmapi:3001/v1"'
+check "open-webui uses the unified key from .env (non-empty)" \
+  q --arg k "$(env_value FREELLMAPI_API_KEY)" '($k | length > 0) and .services["open-webui"].environment.OPENAI_API_KEY == $k'
+check "open-webui uses WEBUI_SECRET_KEY from .env" \
+  q --arg k "$(env_value WEBUI_SECRET_KEY)" '($k | length > 0) and .services["open-webui"].environment.WEBUI_SECRET_KEY == $k'
+check "open-webui has Ollama turned off" \
+  q '.services["open-webui"].environment.ENABLE_OLLAMA_API == "false"'
+check "open-webui has signup turned off (first admin still allowed)" \
+  q '.services["open-webui"].environment.ENABLE_SIGNUP == "false"'
+check "open-webui has Direct Connections (browser -> API, CORS) turned off" \
+  q '.services["open-webui"].environment.ENABLE_DIRECT_CONNECTIONS == "false"'
+check "open-webui keeps login turned on (WEBUI_AUTH not false)" \
+  q '(.services["open-webui"].environment.WEBUI_AUTH // "true") | ascii_downcase != "false"'
+check "open-webui does not inherit FreeLLMAPI's PORT=3001 (it must listen on 8080)" \
+  q '(.services["open-webui"].environment.PORT // "8080") == "8080"'
+check "open-webui restarts unless stopped" \
+  q '.services["open-webui"].restart == "unless-stopped"'
+
 echo
 [ "$failures" -eq 0 ] && echo "All compose tests passed." || echo "$failures compose test(s) failed."
 exit $(( failures > 0 ))

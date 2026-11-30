@@ -126,11 +126,12 @@ services:
     depends_on:
       freellmapi:
         condition: service_healthy
-    environment:
+    environment:   # no env_file: .env's PORT=3001 would move Open WebUI off 8080
       OPENAI_API_BASE_URL: http://freellmapi:3001/v1
       OPENAI_API_KEY: ${FREELLMAPI_API_KEY:-}
       ENABLE_OLLAMA_API: "false"
       ENABLE_SIGNUP: "false"        # first account is still allowed and becomes admin
+      ENABLE_DIRECT_CONNECTIONS: "false"
       ENABLE_IMAGE_GENERATION: "true"
       IMAGE_GENERATION_ENGINE: openai
       IMAGES_OPENAI_API_BASE_URL: http://freellmapi:3001/v1
@@ -146,7 +147,7 @@ services:
 
 **Shell scripts:** `#!/usr/bin/env bash`, `set -euo pipefail`, no secrets echoed, non-zero exit on failure, short output in `[ok]` / `[fail]` lines.
 
-> Implementation note: check three things against the Open WebUI docs for the pinned version. First, that `ENABLE_SIGNUP=false` still lets the first admin sign up. Second, the exact names of the image env vars above, which are from memory. Third, how `OPENAI_API_KEY` and the image env vars interact with settings already saved in its DB (they may only seed them on first boot, after which Admin → Settings wins).
+> Checked against the v0.13.5 source (2026-11-30): the first admin is never gated by `ENABLE_SIGNUP`, and signup turns itself off after the first user. All image env var names above exist. Env values are only defaults until an admin saves that settings page, after which the DB value wins. Open WebUI must not get `env_file: .env`, because its `start.sh` would listen on `PORT=3001`.
 
 ## Testing Strategy
 
