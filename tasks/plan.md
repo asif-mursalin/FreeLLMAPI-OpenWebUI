@@ -135,7 +135,7 @@ The init and smoke slices are independent of each other. They run in sequence on
 
 ### Phase 2b: Vertical slices
 - [x] **Task 8:** Init slice: `init.ps1`, `init.cmd`, `init.test.ps1`, `init.test.cmd` (S)
-- [ ] **Task 9:** Smoke slice: `smoke-test.ps1`, `smoke-test.cmd`, `smoke.test.ps1`, `smoke.test.cmd` (M)
+- [x] **Task 9:** Smoke slice: `smoke-test.ps1`, `smoke-test.cmd`, `smoke.test.ps1`, `smoke.test.cmd` (M)
 
 ### Phase 2c: Docs
 - [ ] **Task 10:** README Windows section + `readme.test.sh` checks (XS)

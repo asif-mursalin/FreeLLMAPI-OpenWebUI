@@ -192,17 +192,18 @@ See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → 
 **Description:** `scripts/smoke-test.ps1` mirrors `smoke-test.sh`: the same checks, names, order, short image prompt, 46 s retry and `SMOKE_SKIP_IMAGE`. It also gets a `scripts/smoke-test.cmd` launcher, and `tests/smoke.test.ps1` + `tests/smoke.test.cmd` covering the same cases as `smoke.test.sh`.
 
 **Acceptance criteria:**
-- [ ] It uses `ConvertFrom-Json` and an `Invoke-Api` helper (`-UseBasicParsing`, 4xx/5xx caught, returns status and body). `Get-NetTCPConnection` gives `[skip]` when it's unavailable.
-- [ ] It reads the key from `.env`, never prints it, and fails clearly if it's missing. It exits 0 only if every check passes.
-- [ ] `windows.test.sh` checks that the `[ok]`/`[fail]` check names in `smoke-test.ps1` match `smoke-test.sh`.
+- [x] It uses `ConvertFrom-Json` and an `Invoke-Api` helper (`-UseBasicParsing`, 4xx/5xx caught, returns status and body). `Get-NetTCPConnection` gives `[skip]` when it's unavailable.
+- [x] It reads the key from `.env`, never prints it, and fails clearly if it's missing. It exits 0 only if every check passes.
+- [x] `windows.test.sh` checks that the `[ok]`/`[fail]` check names in `smoke-test.ps1` match `smoke-test.sh`.
 
 **Verification:**
-- [ ] *(here)* `./tests/windows.test.sh` passes, including name parity
-- [ ] *(here)* `./tests/smoke.test.sh` still passes
+- [x] *(here)* `./tests/windows.test.sh` passes, including name parity
+- [x] *(here)* `./tests/smoke.test.sh` still passes
 - [ ] *(Windows)* `scripts\smoke-test.cmd` exits 0, and `tests\smoke.test.cmd` passes
 
 **Dependencies:** Task 7 (Task 8 for the launcher checks)
 **Files:** `scripts/smoke-test.ps1`, `scripts/smoke-test.cmd`, `tests/smoke.test.ps1`, `tests/smoke.test.cmd`, `tests/windows.test.sh`
+**Status:** Done here; **not yet run on Windows.** `./tests/windows.test.sh` → 55/55, including "reports the same 13 checks as smoke-test.sh". All 6 deliberate breakages were caught (renamed check, dropped check, no UseBasicParsing, Invoke-RestMethod, long prompt, `??`). Native commands run with `ErrorActionPreference=Continue`, because in 5.1 stderr would throw under Stop. `Get-Array` avoids `@($null).Count == 1`. `smoke-test.sh` is unchanged, so its live test wasn't re-run.
 **Scope:** M
 
 ## Phase 2c: Docs

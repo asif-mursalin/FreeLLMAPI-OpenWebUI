@@ -32,7 +32,7 @@ if [ -z "$(git ls-files --eol | awk '$1 ~ /crlf/ && $NF !~ /\.(ps1|cmd)$/')" ]; 
 else fail "no committed non-Windows file contains CRLF"; fi
 
 # --- Windows scripts: expected files ----------------------------------------
-EXPECTED_PS1=(scripts/init.ps1 tests/init.test.ps1)
+EXPECTED_PS1=(scripts/init.ps1 tests/init.test.ps1 scripts/smoke-test.ps1 tests/smoke.test.ps1)
 for f in "${EXPECTED_PS1[@]}"; do
   [ -f "$f" ] && pass "$f exists" || fail "$f exists"
 done
@@ -83,6 +83,35 @@ if [ -f scripts/init.ps1 ]; then
     && pass "init.ps1 uses a cryptographic RNG" || fail "init.ps1 uses a cryptographic RNG"
   grep -qF 'SetAccessRuleProtection' scripts/init.ps1 \
     && pass "init.ps1 restricts .env to the current user" || fail "init.ps1 restricts .env to the current user"
+fi
+
+# --- smoke-test.ps1 mirrors smoke-test.sh -------------------------------------
+# Same [ok] check names (variables normalised to *), so the two can't drift.
+check_names() {  # check_names <file>
+  grep -oiE '\b(pass|skip) "[^"]*"' "$1" | sed -E 's/^[A-Za-z]+ "//; s/"$//' \
+    | sed -E 's/\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_:]+/*/g' | sort -u
+}
+if [ -f scripts/smoke-test.ps1 ]; then
+  sh_names="$(check_names scripts/smoke-test.sh | grep -v "not installed")"
+  ps_names="$(check_names scripts/smoke-test.ps1 | grep -v "not installed\|^listening-port check (")"
+  only_sh="$(comm -23 <(echo "$sh_names") <(echo "$ps_names"))"
+  only_ps="$(comm -13 <(echo "$sh_names") <(echo "$ps_names"))"
+  if [ -z "$only_sh$only_ps" ]; then pass "smoke-test.ps1 reports the same $(echo "$sh_names" | wc -l) checks as smoke-test.sh"
+  else fail "smoke-test.ps1 reports the same checks as smoke-test.sh (only in .sh: [$(echo $only_sh)] only in .ps1: [$(echo $only_ps)])"; fi
+
+  grep -qF 'UseBasicParsing' scripts/smoke-test.ps1 && ! grep -qF 'Invoke-RestMethod' scripts/smoke-test.ps1 \
+    && pass "smoke-test.ps1 uses Invoke-WebRequest -UseBasicParsing (5.1-safe)" \
+    || fail "smoke-test.ps1 uses Invoke-WebRequest -UseBasicParsing (5.1-safe)"
+  grep -qF 'ConvertFrom-Json' scripts/smoke-test.ps1 && ! grep -qwE '^\s*(&\s*)?jq' scripts/smoke-test.ps1 \
+    && pass "smoke-test.ps1 parses JSON with ConvertFrom-Json (no jq)" \
+    || fail "smoke-test.ps1 parses JSON with ConvertFrom-Json (no jq)"
+  grep -qE 'catch' scripts/smoke-test.ps1 && grep -qE 'Response' scripts/smoke-test.ps1 \
+    && pass "smoke-test.ps1 catches HTTP errors to read their status" \
+    || fail "smoke-test.ps1 catches HTTP errors to read their status"
+  grep -qF "'a red apple'" scripts/smoke-test.ps1 || grep -qF '"a red apple"' scripts/smoke-test.ps1 \
+    && grep -qF 'Start-Sleep -Seconds 46' scripts/smoke-test.ps1 \
+    && pass "smoke-test.ps1 uses the short image prompt and the 46 s retry" \
+    || fail "smoke-test.ps1 uses the short image prompt and the 46 s retry"
 fi
 
 echo
