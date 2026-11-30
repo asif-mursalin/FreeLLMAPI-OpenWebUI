@@ -129,3 +129,102 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 - [x] After `docker compose down && docker compose up -d`, the login, chats and provider keys persist
 - [x] All 9 spec success criteria are met (2026-11-30: data survived your down/up; both healthy within ~2 min; smoke test 0; LAN IP 192.168.x:3000/3001 refused, listeners 127.0.0.1 only)
 - [ ] Your final review
+
+---
+
+# Phase 2: Windows support
+
+See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → Phase 2](../SPEC.md#phase-2-windows-support).
+**Verification:** checks marked *(here)* run on this machine. Checks marked *(Windows)* are for you to run on Windows later.
+
+## Phase 2a: Foundation
+
+### Task 7: `.gitattributes` + `tests/windows.test.sh`
+**Description:** Pin line endings per file type, and start the static Windows test with line-ending checks.
+
+**Acceptance criteria:**
+- [ ] `.gitattributes`: `*.sh`, `*.yml`, `.env.example`, `*.md` → `eol=lf`; `*.ps1`, `*.cmd` → `eol=crlf`.
+- [ ] `tests/windows.test.sh` checks each rule with `git check-attr eol`.
+- [ ] Existing files don't change in the index (`git add --renormalize .` shows no diff).
+
+**Verification:**
+- [ ] *(here)* `./tests/windows.test.sh` fails before `.gitattributes` exists and passes after
+- [ ] *(here)* `git add --renormalize . && git status --short` shows nothing unexpected
+
+**Dependencies:** None
+**Files:** `.gitattributes`, `tests/windows.test.sh`
+**Scope:** XS
+
+## Phase 2b: Vertical slices
+
+### Task 8: Init slice
+**Description:** `scripts/init.ps1` with the same behaviour as `init.sh`, a `scripts/init.cmd` launcher, and `tests/init.test.ps1` + `tests/init.test.cmd` covering the same cases as `init.test.sh`, plus no BOM, LF only and a user-only ACL.
+
+**Acceptance criteria:**
+- [ ] `init.ps1`:
+  - Refuses if `.env` exists.
+  - Writes two different 64-hex secrets from `RandomNumberGenerator`.
+  - Keeps the tags from `.env.example` and leaves `FREELLMAPI_API_KEY` empty.
+  - UTF-8 without BOM, LF only.
+  - User-only ACL.
+  - Prints no secret.
+  - Works from any directory.
+- [ ] `init.cmd` launches it with `-NoProfile -ExecutionPolicy Bypass` and returns its exit code.
+- [ ] `init.test.ps1` runs in a throwaway copy and never touches the real `.env`.
+- [ ] `windows.test.sh` additionally checks:
+  - Every `.ps1` in `scripts/` and `tests/` has a `.cmd` launcher with `Bypass` and `exit /b`.
+  - No PowerShell-7-only syntax.
+  - No `Set-Content`/`Out-File` writing `.env`.
+  - `#Requires -Version 5.1`.
+
+**Verification:**
+- [ ] *(here)* `./tests/windows.test.sh` fails before the files exist and passes after
+- [ ] *(here)* `./tests/init.test.sh` still passes
+- [ ] *(Windows)* `tests\init.test.cmd` passes from cmd and from PowerShell 5.1
+
+**Dependencies:** Task 7
+**Files:** `scripts/init.ps1`, `scripts/init.cmd`, `tests/init.test.ps1`, `tests/init.test.cmd`, `tests/windows.test.sh`
+**Scope:** S
+
+### Task 9: Smoke slice
+**Description:** `scripts/smoke-test.ps1` mirrors `smoke-test.sh`: the same checks, names, order, short image prompt, 46 s retry and `SMOKE_SKIP_IMAGE`. It also gets a `scripts/smoke-test.cmd` launcher, and `tests/smoke.test.ps1` + `tests/smoke.test.cmd` covering the same cases as `smoke.test.sh`.
+
+**Acceptance criteria:**
+- [ ] It uses `ConvertFrom-Json` and an `Invoke-Api` helper (`-UseBasicParsing`, 4xx/5xx caught, returns status and body). `Get-NetTCPConnection` gives `[skip]` when it's unavailable.
+- [ ] It reads the key from `.env`, never prints it, and fails clearly if it's missing. It exits 0 only if every check passes.
+- [ ] `windows.test.sh` checks that the `[ok]`/`[fail]` check names in `smoke-test.ps1` match `smoke-test.sh`.
+
+**Verification:**
+- [ ] *(here)* `./tests/windows.test.sh` passes, including name parity
+- [ ] *(here)* `./tests/smoke.test.sh` still passes
+- [ ] *(Windows)* `scripts\smoke-test.cmd` exits 0, and `tests\smoke.test.cmd` passes
+
+**Dependencies:** Task 7 (Task 8 for the launcher checks)
+**Files:** `scripts/smoke-test.ps1`, `scripts/smoke-test.cmd`, `tests/smoke.test.ps1`, `tests/smoke.test.cmd`, `tests/windows.test.sh`
+**Scope:** M
+
+## Phase 2c: Docs
+
+### Task 10: README Windows section
+**Description:** Add a "Windows (Docker Desktop)" section to the README. It covers the prerequisites, the `.cmd` commands from cmd and PowerShell, how to set `SMOKE_SKIP_IMAGE` in each shell (with quotes in cmd), and a note that Windows is unverified until Checkpoint E.
+
+**Acceptance criteria:**
+- [ ] Every Windows command in SPEC Phase 2 → Commands appears verbatim in the README.
+- [ ] `readme.test.sh` checks those commands as well.
+
+**Verification:**
+- [ ] *(here)* `./tests/readme.test.sh` fails before the section exists and passes after
+
+**Dependencies:** Tasks 8, 9
+**Files:** `README.md`, `tests/readme.test.sh`
+**Scope:** XS
+
+### ✅ Checkpoint D: Done here
+- [ ] `./tests/windows.test.sh` passes
+- [ ] All phase-1 tests still pass
+- [ ] Your review of the `.ps1` scripts
+
+### ⏳ Checkpoint E: Verified on Windows (needs a Windows machine)
+- [ ] *(Windows)* `scripts\init.cmd` from cmd and from PowerShell 5.1 → working `.env` (no BOM, LF, user-only ACL); a second run refuses
+- [ ] *(Windows)* `scripts\smoke-test.cmd` exits 0 on Docker Desktop
+- [ ] *(Windows)* `tests\init.test.cmd` and `tests\smoke.test.cmd` pass
