@@ -1,0 +1,16 @@
+# Pin line endings per file type, so Git's core.autocrlf on Windows can't
+# break the scripts or .env.example. See SPEC.md -> Phase 2.
+* text=auto
+
+# Read by Bash, Docker Compose or Linux tools: always LF.
+*.sh          text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+*.md          text eol=lf
+.env.example  text eol=lf
+.gitignore    text eol=lf
+.gitattributes text eol=lf
+
+# Windows scripts: always CRLF (cmd misparses .cmd files with LF endings).
+*.ps1         text eol=crlf
+*.cmd         text eol=crlf

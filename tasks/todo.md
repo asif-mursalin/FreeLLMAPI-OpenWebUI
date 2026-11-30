@@ -143,16 +143,17 @@ See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → 
 **Description:** Pin line endings per file type, and start the static Windows test with line-ending checks.
 
 **Acceptance criteria:**
-- [ ] `.gitattributes`: `*.sh`, `*.yml`, `.env.example`, `*.md` → `eol=lf`; `*.ps1`, `*.cmd` → `eol=crlf`.
-- [ ] `tests/windows.test.sh` checks each rule with `git check-attr eol`.
-- [ ] Existing files don't change in the index (`git add --renormalize .` shows no diff).
+- [x] `.gitattributes`: `*.sh`, `*.yml`, `.env.example`, `*.md` → `eol=lf`; `*.ps1`, `*.cmd` → `eol=crlf`.
+- [x] `tests/windows.test.sh` checks each rule with `git check-attr eol`.
+- [x] Existing files don't change in the index (`git add --renormalize .` shows no diff).
 
 **Verification:**
-- [ ] *(here)* `./tests/windows.test.sh` fails before `.gitattributes` exists and passes after
-- [ ] *(here)* `git add --renormalize . && git status --short` shows nothing unexpected
+- [x] *(here)* `./tests/windows.test.sh` fails before `.gitattributes` exists and passes after
+- [x] *(here)* `git add --renormalize . && git status --short` shows nothing unexpected
 
 **Dependencies:** None
 **Files:** `.gitattributes`, `tests/windows.test.sh`
+**Status:** Done. `./tests/windows.test.sh` → 15/15 (14 per-path eol rules via `git check-attr`, plus no committed non-Windows file has CRLF). `git add --renormalize .` changed nothing.
 **Scope:** XS
 
 ## Phase 2b: Vertical slices
