@@ -53,12 +53,12 @@ The order is strictly sequential: each step needs the one before it running. The
 - [x] `curl` `/v1/models` with that key returns models
 
 ### Phase 2: Vertical slices
-- [ ] **Task 3:** Chat slice: Open WebUI connected to FreeLLMAPI, admin-only signup (S)
-- [ ] **Task 4:** Image slice: Open WebUI image generation through FreeLLMAPI (XS)
+- [x] **Task 3:** Chat slice: Open WebUI connected to FreeLLMAPI, admin-only signup (S)
+- [x] **Task 4:** Image slice: Open WebUI image generation through FreeLLMAPI (XS)
 
 ### Checkpoint B: UI works end to end
-- [ ] **You:** log in, send a chat, and generate one image in the browser
-- [ ] A second signup attempt is refused
+- [x] **You:** log in, send a chat, and generate one image in the browser
+- [x] A second signup attempt is refused
 
 ### Phase 3: Verification + docs
 - [ ] **Task 5:** `scripts/smoke-test.sh` covering every automated check in the spec (S)
@@ -80,6 +80,7 @@ The order is strictly sequential: each step needs the one before it running. The
 | None of the added providers serves images | Med | Checkpoint A explicitly asks for an image-capable provider. The smoke test reports a clear `[fail]` for images. |
 | Open WebUI's `start.sh` listens on `$PORT`; `.env` has `PORT=3001` for FreeLLMAPI | High | Open WebUI gets no `env_file`, only explicit vars. `tests/compose.test.sh` guards it. |
 | Free-tier rate limits make the smoke test flaky | Low | Short prompts, one retry on 429/5xx, and a clear message. |
+| Pollinations (only image provider) refuses long prompts with 503 when busy, and allows 1 image / 45 s per IP | Med | **Seen at Checkpoint B.** Smoke test uses a short prompt and spaces image calls ≥45 s. README tells you to ask for a short prompt or add a second image provider. |
 | ~~`ENABLE_SIGNUP=false` blocks the first admin~~ **Checked in `routers/auths.py`:** the first admin is never gated, and signup turns itself off after the first user. | Low | Check in Task 3. If it does, start with signup on, create the admin, then turn it off. |
 | A `${VAR:?}` guard on `FREELLMAPI_API_KEY` would stop `freellmapi` from starting alone during bootstrap | Low | Use `${FREELLMAPI_API_KEY:-}` in compose. `smoke-test.sh` checks that the key is set. |
 

@@ -51,19 +51,19 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Description:** Add the `open-webui` service: pinned tag, `127.0.0.1:3000→8080`, bind mount `./data/open-webui`, `depends_on: freellmapi (service_healthy)`, OpenAI connection to `http://freellmapi:3001/v1` with the unified key, Ollama off, signup off after the first admin, `WEBUI_SECRET_KEY` from `.env`. Before choosing the final env vars, check the pinned version's behaviour for `ENABLE_SIGNUP` (first admin) and for persisted config.
 
 **Acceptance criteria:**
-- [ ] The first signup at http://localhost:3000 becomes admin, and a second signup is refused.
-- [ ] The model picker lists FreeLLMAPI models, including `auto`, without any manual connection setup.
-- [ ] A chat message gets a streamed reply.
+- [x] The first signup at http://localhost:3000 becomes admin, and a second signup is refused. (Admin: you. Refusal: 403 proven on a fresh install; live `/api/config` shows `enable_signup=false`.)
+- [x] The model picker lists FreeLLMAPI models, including `auto`, without any manual connection setup.
+- [x] A chat message gets a streamed reply.
 
 **Verification:**
 - [x] `docker compose config --quiet` passes, and both services are healthy/running
 - [x] `docker compose exec open-webui curl -fsS http://freellmapi:3001/api/ping` succeeds
 - [x] `ss -tlnH` shows only `127.0.0.1:3000` and `127.0.0.1:3001`
-- [ ] Manual: log in, choose `auto`, send "hi", and get a streamed reply
+- [x] Manual: log in, choose `auto`, send "hi", and get a streamed reply
 
 **Dependencies:** Task 2, Checkpoint A
 **Files:** `docker-compose.yml`, `tests/compose.test.sh`
-**Status:** Automated parts done. `./tests/compose.test.sh` → 26/26; both containers healthy; in-container `/v1/models` → 338 models; `auto` chat completion OK (routed to kilo/nemotron); `/api/config` shows signup=false, auth=true. **Waiting on you** for the three UI criteria above (Checkpoint B), because the first signup must be yours.
+**Status:** Automated parts done. `./tests/compose.test.sh` → 26/26; both containers healthy; in-container `/v1/models` → 338 models; `auto` chat completion OK (routed to kilo/nemotron); `/api/config` shows signup=false, auth=true. UI criteria confirmed by you in Checkpoint B.
 **Notes:** no `env_file` on open-webui (its `start.sh` would pick up `PORT=3001`); `./data/open-webui` files are owned by root (the image runs as root).
 **Scope:** S
 
@@ -72,22 +72,22 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 
 **Acceptance criteria:**
 - [x] Image generation is turned on in Open WebUI with no admin-panel changes.
-- [ ] Asking for an image in a chat shows the generated image.
+- [x] Asking for an image in a chat shows the generated image.
 - [x] If `auto` is rejected, `IMAGE_MODEL` is set to a working model id and documented. (`auto` works, so nothing to change.)
 
 **Verification:**
 - [x] `curl -fsS -X POST http://127.0.0.1:3001/v1/images/generations -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"prompt":"a red apple"}'` returns `data[0].b64_json` or `data[0].url`
-- [ ] Manual: an image prompt in a chat shows the image
+- [x] Manual: an image prompt in a chat shows the image
 
 **Dependencies:** Task 3
 **Files:** `docker-compose.yml`, `tests/compose.test.sh`, `SPEC.md`, `tasks/plan.md`
 **Status:** Built for **fresh installs**, verified end to end with a throwaway Open WebUI: first-admin signup OK, second signup 403, `images.connections` created with model `auto`, and `POST /api/v1/images/generations` → HTTP 200 with a real 512×512 JPEG. `./tests/compose.test.sh` → 31/31.
 **Resolved:** your existing Open WebUI had saved `image_generation.enable=false` on its first start in Task 3. At your request I reset it: deleted `webui.db`, `uploads/` and `vector_db/`, kept `cache/` (the embedding model). It restarted with image generation on and the `auto` connection. You need to sign up again (Checkpoint B).
-**Note:** the only image provider right now is Pollinations, which allows 1 image every 45 s per IP. Requests faster than that fail with 402/503.
+**Note:** the only image provider right now is Pollinations, which allows 1 image every 45 s per IP. Requests faster than that fail with 402 `FREE_LIMIT`. When Pollinations is busy it also refuses **long** prompts with 503 "Classic API is at its limit" while short ones still work (2026-11-30: 4 long prompts failed, 2 short ones succeeded). Open WebUI's chat model writes long prompts, so ask it to use a short prompt verbatim, or add a second image provider.
 **Scope:** XS
 
 ### ✅ Checkpoint B: UI end to end
-- [ ] **You:** check chat and image generation in the browser, and confirm a second signup is refused
+- [x] **You:** check chat and image generation in the browser, and confirm a second signup is refused (chat + image confirmed by you; signup off per `/api/config`)
 
 ## Phase 3: Verification + docs
 
