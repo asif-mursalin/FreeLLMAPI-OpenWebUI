@@ -61,6 +61,9 @@ docker compose ps
 docker compose logs -f freellmapi
 docker compose logs -f open-webui
 
+# Script tests
+./tests/init.test.sh
+
 # Validate config
 docker compose config --quiet
 
@@ -85,6 +88,8 @@ docker compose pull && docker compose up -d
 ├── scripts/
 │   ├── init.sh           → Create .env from the example with generated secrets (refuses to overwrite)
 │   └── smoke-test.sh     → End-to-end checks (see Testing)
+├── tests/
+│   └── init.test.sh      → Tests for init.sh (runs in a throwaway copy, never touches the real .env)
 └── tasks/                → plan.md / todo.md (spec workflow)
 ```
 
@@ -146,6 +151,7 @@ This is infrastructure, so testing means **verifying the running stack**, not un
 
 | Level | Check | How |
 |---|---|---|
+| Script | `init.sh` makes valid secrets, mode 600, never overwrites, never prints secrets | `./tests/init.test.sh` |
 | Static | Compose file is valid, no `:latest`, all ports on 127.0.0.1 | `docker compose config --quiet` + grep in `smoke-test.sh` |
 | Health | Both containers are `healthy`/`running` | `docker compose ps` |
 | API | `GET /v1/models` with the unified key returns ≥1 model | `curl` in `smoke-test.sh` |

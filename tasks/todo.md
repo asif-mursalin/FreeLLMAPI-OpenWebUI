@@ -8,17 +8,18 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Description:** Create the config skeleton and a script that writes a ready `.env` with generated secrets and pinned image tags.
 
 **Acceptance criteria:**
-- [ ] `.env.example` documents every variable: `FREELLMAPI_TAG=v0.16.55`, `OPENWEBUI_TAG=v0.13.5`, `ENCRYPTION_KEY`, `WEBUI_SECRET_KEY`, `FREELLMAPI_API_KEY` (empty), `IMAGE_MODEL=auto`, `PORT=3001`. Each one has a one-line comment, and the file contains no real secrets.
-- [ ] `init.sh` writes `.env` with a 64-hex `ENCRYPTION_KEY` and a random `WEBUI_SECRET_KEY`. It refuses to run if `.env` exists, and prints no secret values.
-- [ ] `.gitignore` covers `.env`.
+- [x] `.env.example` documents every variable: `FREELLMAPI_TAG=v0.16.55`, `OPENWEBUI_TAG=v0.13.5`, `ENCRYPTION_KEY`, `WEBUI_SECRET_KEY`, `FREELLMAPI_API_KEY` (empty), `IMAGE_MODEL=auto`, `PORT=3001`. Each one has a one-line comment, and the file contains no real secrets.
+- [x] `init.sh` writes `.env` with a 64-hex `ENCRYPTION_KEY` and a random `WEBUI_SECRET_KEY`. It refuses to run if `.env` exists, and prints no secret values.
+- [x] `.gitignore` covers `.env`.
 
 **Verification:**
-- [ ] `bash -n scripts/init.sh` and `shellcheck scripts/init.sh` (if installed) are clean
-- [ ] `./scripts/init.sh` → `.env` exists, `grep -E '^ENCRYPTION_KEY=[0-9a-f]{64}$' .env` matches
-- [ ] Running it a second time exits non-zero and leaves `.env` unchanged (same checksum)
+- [x] `bash -n scripts/init.sh` is clean (shellcheck isn't installed here)
+- [x] `./scripts/init.sh` → `.env` exists, `grep -E '^ENCRYPTION_KEY=[0-9a-f]{64}$' .env` matches
+- [x] Running it a second time exits non-zero and leaves `.env` unchanged (same checksum)
 
 **Dependencies:** None
-**Files:** `.env.example`, `.gitignore`, `scripts/init.sh`
+**Files:** `.env.example`, `.gitignore`, `scripts/init.sh`, `tests/init.test.sh`
+**Status:** Done. `./tests/init.test.sh` → 17/17 pass
 **Scope:** S
 
 ### Task 2: FreeLLMAPI service runs healthy

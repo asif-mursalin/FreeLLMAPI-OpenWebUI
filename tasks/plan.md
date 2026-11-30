@@ -43,7 +43,7 @@ The order is strictly sequential: each step needs the one before it running. The
 ## Task List
 
 ### Phase 1: Foundation
-- [ ] **Task 1:** Scaffolding: `.env.example`, `.gitignore`, `scripts/init.sh` (S)
+- [x] **Task 1:** Scaffolding: `.env.example`, `.gitignore`, `scripts/init.sh` (S)
 - [ ] **Task 2:** FreeLLMAPI service runs healthy on `127.0.0.1:3001` (S)
 
 ### Checkpoint A: FreeLLMAPI up + human bootstrap
