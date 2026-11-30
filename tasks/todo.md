@@ -1,0 +1,122 @@
+# Todo: FreeLLMAPI + Open WebUI
+
+See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
+
+## Phase 1: Foundation
+
+### Task 1: Scaffolding: `.env.example`, `.gitignore`, `scripts/init.sh`
+**Description:** Create the config skeleton and a script that writes a ready `.env` with generated secrets and pinned image tags.
+
+**Acceptance criteria:**
+- [ ] `.env.example` documents every variable: `FREELLMAPI_TAG=v0.16.55`, `OPENWEBUI_TAG=v0.13.5`, `ENCRYPTION_KEY`, `WEBUI_SECRET_KEY`, `FREELLMAPI_API_KEY` (empty), `IMAGE_MODEL=auto`, `PORT=3001`. Each one has a one-line comment, and the file contains no real secrets.
+- [ ] `init.sh` writes `.env` with a 64-hex `ENCRYPTION_KEY` and a random `WEBUI_SECRET_KEY`. It refuses to run if `.env` exists, and prints no secret values.
+- [ ] `.gitignore` covers `.env`.
+
+**Verification:**
+- [ ] `bash -n scripts/init.sh` and `shellcheck scripts/init.sh` (if installed) are clean
+- [ ] `./scripts/init.sh` → `.env` exists, `grep -E '^ENCRYPTION_KEY=[0-9a-f]{64}$' .env` matches
+- [ ] Running it a second time exits non-zero and leaves `.env` unchanged (same checksum)
+
+**Dependencies:** None
+**Files:** `.env.example`, `.gitignore`, `scripts/init.sh`
+**Scope:** S
+
+### Task 2: FreeLLMAPI service runs healthy
+**Description:** Add the `freellmapi` service to `docker-compose.yml` as described in the spec: pinned tag, `127.0.0.1:3001`, named volume, healthcheck on `/api/ping`, `host.docker.internal` mapping, no Watchtower.
+
+**Acceptance criteria:**
+- [ ] `docker compose up -d freellmapi` → the container reports `healthy`.
+- [ ] http://localhost:3001 serves the dashboard, and the port is bound only to `127.0.0.1`.
+- [ ] Data lives in the `freellmapi-data` named volume.
+
+**Verification:**
+- [ ] `docker compose config --quiet` passes, and `grep -n ':latest' docker-compose.yml` finds nothing
+- [ ] `docker compose ps` shows healthy, and `curl -fsS http://127.0.0.1:3001/api/ping` succeeds
+- [ ] `ss -tlnH | grep 3001` shows only `127.0.0.1:3001`
+
+**Dependencies:** Task 1
+**Files:** `docker-compose.yml`
+**Scope:** S
+
+### ✅ Checkpoint A: FreeLLMAPI up + human bootstrap
+- [ ] `freellmapi` is healthy
+- [ ] **You:** create the dashboard account, add provider keys (at least one image-capable provider), and set `FREELLMAPI_API_KEY` in `.env`
+- [ ] `curl -fsS -H "Authorization: Bearer $KEY" http://127.0.0.1:3001/v1/models` lists models
+
+## Phase 2: Vertical slices
+
+### Task 3: Chat slice: Open WebUI talks to FreeLLMAPI
+**Description:** Add the `open-webui` service: pinned tag, `127.0.0.1:3000→8080`, named volume, `depends_on: freellmapi (service_healthy)`, OpenAI connection to `http://freellmapi:3001/v1` with the unified key, Ollama off, signup off after the first admin, `WEBUI_SECRET_KEY` from `.env`. Before choosing the final env vars, check the pinned version's behaviour for `ENABLE_SIGNUP` (first admin) and for persisted config.
+
+**Acceptance criteria:**
+- [ ] The first signup at http://localhost:3000 becomes admin, and a second signup is refused.
+- [ ] The model picker lists FreeLLMAPI models, including `auto`, without any manual connection setup.
+- [ ] A chat message gets a streamed reply.
+
+**Verification:**
+- [ ] `docker compose config --quiet` passes, and both services are healthy/running
+- [ ] `docker compose exec open-webui curl -fsS http://freellmapi:3001/api/ping` succeeds
+- [ ] `ss -tlnH` shows only `127.0.0.1:3000` and `127.0.0.1:3001`
+- [ ] Manual: log in, choose `auto`, send "hi", and get a streamed reply
+
+**Dependencies:** Task 2, Checkpoint A
+**Files:** `docker-compose.yml`, `.env.example` (if extra vars are needed)
+**Scope:** S
+
+### Task 4: Image slice: generation through FreeLLMAPI
+**Description:** Check the Open WebUI v0.13.5 image env var names, then add them to the `open-webui` service: engine `openai`, base URL `http://freellmapi:3001/v1`, unified key, model `${IMAGE_MODEL:-auto}`.
+
+**Acceptance criteria:**
+- [ ] Image generation is turned on in Open WebUI with no admin-panel changes.
+- [ ] Asking for an image in a chat shows the generated image.
+- [ ] If `auto` is rejected, `IMAGE_MODEL` is set to a working model id and documented.
+
+**Verification:**
+- [ ] `curl -fsS -X POST http://127.0.0.1:3001/v1/images/generations -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"prompt":"a red apple"}'` returns `data[0].b64_json` or `data[0].url`
+- [ ] Manual: an image prompt in a chat shows the image
+
+**Dependencies:** Task 3
+**Files:** `docker-compose.yml`, `.env.example`
+**Scope:** XS
+
+### ✅ Checkpoint B: UI end to end
+- [ ] **You:** check chat and image generation in the browser, and confirm a second signup is refused
+
+## Phase 3: Verification + docs
+
+### Task 5: `scripts/smoke-test.sh`
+**Description:** One script that runs every automated check from the spec's testing table and prints `[ok]` / `[fail]` lines.
+
+**Acceptance criteria:**
+- [ ] Checks: compose config is valid; no `:latest`; ports only on 127.0.0.1; both containers healthy/running; Open WebUI → FreeLLMAPI ping; `/v1/models` ≥1; chat completion returns non-empty content; image generation returns `b64_json`/`url`.
+- [ ] Reads the key from `.env` and never prints it. Fails clearly if the key is missing. Retries once on 429/5xx.
+- [ ] Exits 0 only if every check passes.
+
+**Verification:**
+- [ ] `bash -n` and `shellcheck` (if installed) are clean
+- [ ] `./scripts/smoke-test.sh` → exit 0 on the running stack
+- [ ] Negative test: `docker compose stop open-webui` → script exits non-zero with a `[fail]` line, then restart the service
+
+**Dependencies:** Task 4
+**Files:** `scripts/smoke-test.sh`
+**Scope:** S
+
+### Task 6: `README.md`
+**Description:** A short guide covering prerequisites, `init.sh`, the bootstrap steps (start freellmapi → dashboard → keys including an image provider → unified key into `.env` → `up -d`), URLs, the smoke test, the upgrade steps (bump tags → pull → up), troubleshooting for persisted Open WebUI config, and a warning never to change `ENCRYPTION_KEY`.
+
+**Acceptance criteria:**
+- [ ] Following the README from scratch on a clean checkout reaches a working stack.
+- [ ] Commands match the spec's Commands section exactly.
+
+**Verification:**
+- [ ] Manual read-through against the spec
+
+**Dependencies:** Task 5
+**Files:** `README.md`
+**Scope:** XS
+
+### ✅ Checkpoint C: Complete
+- [ ] `./scripts/smoke-test.sh` exits 0
+- [ ] After `docker compose down && docker compose up -d`, the login, chats and provider keys persist
+- [ ] All 9 spec success criteria are met
+- [ ] Your final review

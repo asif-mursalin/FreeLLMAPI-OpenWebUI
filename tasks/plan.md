@@ -1,0 +1,86 @@
+# Implementation Plan: FreeLLMAPI + Open WebUI (Docker, Linux)
+
+Source of truth: [`SPEC.md`](../SPEC.md).
+
+## Overview
+
+One Docker Compose stack on this Linux machine:
+- **FreeLLMAPI** (`v0.16.55`) on `127.0.0.1:3001`. It combines many free LLM providers behind one OpenAI-compatible `/v1` API and has its own admin dashboard.
+- **Open WebUI** (`v0.13.5`) on `127.0.0.1:3000`. It provides the chat interface and image generation, and calls FreeLLMAPI over the internal Docker network.
+
+The deliverables are a compose file, an `.env.example`, two Bash scripts (`init.sh`, `smoke-test.sh`) and a README. There is no application code.
+
+## Architecture Decisions
+
+- **Prebuilt, pinned images.** Both tags were checked on ghcr on 2026-11-30. FreeLLMAPI only publishes `v`-prefixed tags.
+- **Localhost only.** Every published port is `127.0.0.1:…`. No LAN access, reverse proxy or Watchtower.
+- **One backend, two uses.** Open WebUI's chat and image settings both point at `http://freellmapi:3001/v1` and use the same unified key. Ollama is turned off.
+- **Two-step bootstrap.** FreeLLMAPI starts first. You create its dashboard account, add provider keys and copy the unified key into `.env`. Only then does Open WebUI start. This matters because Open WebUI saves some env-provided settings to its database on first boot (see Risks).
+- **Secrets only in `.env`.** `init.sh` generates `ENCRYPTION_KEY` and `WEBUI_SECRET_KEY`, refuses to overwrite an existing `.env`, and never prints secrets.
+- **No CORS config.** The browser only talks to each service on its own address, and Open WebUI → FreeLLMAPI is server-to-server. Direct Connections stays off.
+
+## Dependency Graph
+
+```
+.env.example + init.sh  (secrets, tags)
+        │
+        ▼
+compose: freellmapi service ──► [HUMAN] bootstrap: dashboard account,
+        │                        provider keys (incl. one image provider),
+        │                        unified key → .env
+        ▼
+compose: open-webui service (chat)
+        │
+        ▼
+open-webui image-generation settings
+        │
+        ▼
+smoke-test.sh  ──►  README.md
+```
+
+The order is strictly sequential: each step needs the one before it running. There's no useful parallel work at this size.
+
+## Task List
+
+### Phase 1: Foundation
+- [ ] **Task 1:** Scaffolding: `.env.example`, `.gitignore`, `scripts/init.sh` (S)
+- [ ] **Task 2:** FreeLLMAPI service runs healthy on `127.0.0.1:3001` (S)
+
+### Checkpoint A: FreeLLMAPI up + human bootstrap
+- [ ] `docker compose ps` shows `freellmapi` healthy
+- [ ] **You:** create the dashboard account at http://localhost:3001, add provider keys (at least one with image models; check **Models → Image**), and paste the unified key into `.env` as `FREELLMAPI_API_KEY`
+- [ ] `curl` `/v1/models` with that key returns models
+
+### Phase 2: Vertical slices
+- [ ] **Task 3:** Chat slice: Open WebUI connected to FreeLLMAPI, admin-only signup (S)
+- [ ] **Task 4:** Image slice: Open WebUI image generation through FreeLLMAPI (XS)
+
+### Checkpoint B: UI works end to end
+- [ ] **You:** log in, send a chat, and generate one image in the browser
+- [ ] A second signup attempt is refused
+
+### Phase 3: Verification + docs
+- [ ] **Task 5:** `scripts/smoke-test.sh` covering every automated check in the spec (S)
+- [ ] **Task 6:** `README.md` quick start and bootstrap guide (XS)
+
+### Checkpoint C: Complete
+- [ ] `./scripts/smoke-test.sh` exits 0
+- [ ] `docker compose down && docker compose up -d` keeps the login, chats and provider keys
+- [ ] All 9 spec success criteria are met
+- [ ] Your review
+
+## Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Open WebUI saves env settings (connection URL/key, image settings) to its DB on first boot, so a later `.env` change has no effect | High | Start Open WebUI only after the key is in `.env` (Checkpoint A). In Task 3, check the pinned version's behaviour and `ENABLE_PERSISTENT_CONFIG`. Document the fix in the README: Admin → Settings, or reset the volume with your approval. |
+| Image env var names (`IMAGES_OPENAI_API_*`, `IMAGE_GENERATION_*`) are from memory and may differ in v0.13.5 | Med | In Task 4, check them against the Open WebUI docs or the image's `config.py` before use. |
+| `auto` isn't accepted as an image model by Open WebUI or FreeLLMAPI | Med | Fall back to a specific model id from **Models → Image** through `IMAGE_MODEL` in `.env`. |
+| None of the added providers serves images | Med | Checkpoint A explicitly asks for an image-capable provider. The smoke test reports a clear `[fail]` for images. |
+| Free-tier rate limits make the smoke test flaky | Low | Short prompts, one retry on 429/5xx, and a clear message. |
+| `ENABLE_SIGNUP=false` blocks even the first admin in this version | Med | Check in Task 3. If it does, start with signup on, create the admin, then turn it off. |
+| A `${VAR:?}` guard on `FREELLMAPI_API_KEY` would stop `freellmapi` from starting alone during bootstrap | Low | Use `${FREELLMAPI_API_KEY:-}` in compose. `smoke-test.sh` checks that the key is set. |
+
+## Open Questions
+
+- The folder isn't a git repo. Should I `git init` it so `.gitignore` takes effect and the work is versioned? (Default: no, ask first.)
