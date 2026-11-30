@@ -81,7 +81,10 @@ docker compose pull && docker compose up -d
 .
 ├── SPEC.md               → This spec
 ├── README.md             → Quick start + bootstrap steps
-├── docker-compose.yml    → Both services, network, volumes
+├── docker-compose.yml    → Both services and their network
+├── data/                 → All persistent data, bind-mounted (gitignored)
+│   ├── freellmapi/       → FreeLLMAPI SQLite DB (encrypted provider keys, settings, usage)
+│   └── open-webui/       → Open WebUI DB, chats, generated images
 ├── .env.example          → Every variable, documented, no secrets
 ├── .env                  → Real values (gitignored)
 ├── .gitignore            → .env
@@ -95,7 +98,7 @@ docker compose pull && docker compose up -d
 
 ## Code Style
 
-**Compose:** a pinned tag on every image, ports always bound to `127.0.0.1`, healthchecks, named volumes, secrets only from `.env`.
+**Compose:** a pinned tag on every image, ports always bound to `127.0.0.1`, healthchecks, data bind-mounted under `./data/`, secrets only from `.env`.
 
 ```yaml
 services:
@@ -108,7 +111,7 @@ services:
     ports:
       - "127.0.0.1:3001:3001"
     volumes:
-      - freellmapi-data:/app/server/data
+      - ./data/freellmapi:/app/server/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
@@ -137,7 +140,7 @@ services:
     ports:
       - "127.0.0.1:3000:8080"
     volumes:
-      - open-webui-data:/app/backend/data
+      - ./data/open-webui:/app/backend/data
     restart: unless-stopped
 ```
 
@@ -168,13 +171,13 @@ This is infrastructure, so testing means **verifying the running stack**, not un
 - Pin image tags. Keep secrets only in `.env` (gitignored), never in compose or scripts.
 - Bind published ports to `127.0.0.1`.
 - Run `docker compose config --quiet` before telling the user something is done.
-- Keep data in named volumes.
+- Keep all persistent data in `./data/` inside this project folder (bind mounts, not Docker named volumes), so it's visible and easy to move with the project.
 
 **Ask first**
 - Exposing anything beyond localhost (LAN, reverse proxy, tunnel).
 - Turning on FreeLLMAPI's `autoupdate`/Watchtower profile (it needs the Docker socket, which is root-equivalent).
 - Adding services (Ollama, a reverse proxy, a vector DB, …).
-- `docker compose down -v` or anything else that deletes volumes or data.
+- Deleting anything under `./data/`, `docker compose down -v`, or anything else that deletes data.
 - Upgrading image tags.
 
 **Never**

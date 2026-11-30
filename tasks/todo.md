@@ -23,31 +23,32 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Scope:** S
 
 ### Task 2: FreeLLMAPI service runs healthy
-**Description:** Add the `freellmapi` service to `docker-compose.yml` as described in the spec: pinned tag, `127.0.0.1:3001`, named volume, healthcheck on `/api/ping`, `host.docker.internal` mapping, no Watchtower.
+**Description:** Add the `freellmapi` service to `docker-compose.yml` as described in the spec: pinned tag, `127.0.0.1:3001`, bind mount `./data/freellmapi`, healthcheck on `/api/ping`, `host.docker.internal` mapping, no Watchtower.
 
 **Acceptance criteria:**
-- [ ] `docker compose up -d freellmapi` → the container reports `healthy`.
-- [ ] http://localhost:3001 serves the dashboard, and the port is bound only to `127.0.0.1`.
-- [ ] Data lives in the `freellmapi-data` named volume.
+- [x] `docker compose up -d freellmapi` → the container reports `healthy`.
+- [x] http://localhost:3001 serves the dashboard, and the port is bound only to `127.0.0.1`.
+- [x] Data lives in `./data/freellmapi` in the project folder, owned by your user (UID 1000).
 
 **Verification:**
-- [ ] `docker compose config --quiet` passes, and `grep -n ':latest' docker-compose.yml` finds nothing
-- [ ] `docker compose ps` shows healthy, and `curl -fsS http://127.0.0.1:3001/api/ping` succeeds
-- [ ] `ss -tlnH | grep 3001` shows only `127.0.0.1:3001`
+- [x] `docker compose config --quiet` passes, and `grep -n ':latest' docker-compose.yml` finds nothing
+- [x] `docker compose ps` shows healthy, and `curl -fsS http://127.0.0.1:3001/api/ping` succeeds
+- [x] `ss -tlnH | grep 3001` shows only `127.0.0.1:3001`
 
 **Dependencies:** Task 1
-**Files:** `docker-compose.yml`
+**Files:** `docker-compose.yml`, `tests/compose.test.sh`, `.gitignore`
+**Status:** Done. `./tests/compose.test.sh` → 13/13 pass; container healthy; `/api/ping` OK; dashboard HTTP 200; only `127.0.0.1:3001` listening; DB in `./data/freellmapi` owned by UID 1000.
 **Scope:** S
 
 ### ✅ Checkpoint A: FreeLLMAPI up + human bootstrap
-- [ ] `freellmapi` is healthy
+- [x] `freellmapi` is healthy
 - [ ] **You:** create the dashboard account, add provider keys (at least one image-capable provider), and set `FREELLMAPI_API_KEY` in `.env`
 - [ ] `curl -fsS -H "Authorization: Bearer $KEY" http://127.0.0.1:3001/v1/models` lists models
 
 ## Phase 2: Vertical slices
 
 ### Task 3: Chat slice: Open WebUI talks to FreeLLMAPI
-**Description:** Add the `open-webui` service: pinned tag, `127.0.0.1:3000→8080`, named volume, `depends_on: freellmapi (service_healthy)`, OpenAI connection to `http://freellmapi:3001/v1` with the unified key, Ollama off, signup off after the first admin, `WEBUI_SECRET_KEY` from `.env`. Before choosing the final env vars, check the pinned version's behaviour for `ENABLE_SIGNUP` (first admin) and for persisted config.
+**Description:** Add the `open-webui` service: pinned tag, `127.0.0.1:3000→8080`, bind mount `./data/open-webui`, `depends_on: freellmapi (service_healthy)`, OpenAI connection to `http://freellmapi:3001/v1` with the unified key, Ollama off, signup off after the first admin, `WEBUI_SECRET_KEY` from `.env`. Before choosing the final env vars, check the pinned version's behaviour for `ENABLE_SIGNUP` (first admin) and for persisted config.
 
 **Acceptance criteria:**
 - [ ] The first signup at http://localhost:3000 becomes admin, and a second signup is refused.

@@ -13,6 +13,7 @@ The deliverables are a compose file, an `.env.example`, two Bash scripts (`init.
 ## Architecture Decisions
 
 - **Prebuilt, pinned images.** Both tags were checked on ghcr on 2026-11-30. FreeLLMAPI only publishes `v`-prefixed tags.
+- **Data in the project folder.** Both services bind-mount `./data/<service>`, which is gitignored, instead of using Docker named volumes.
 - **Localhost only.** Every published port is `127.0.0.1:…`. No LAN access, reverse proxy or Watchtower.
 - **One backend, two uses.** Open WebUI's chat and image settings both point at `http://freellmapi:3001/v1` and use the same unified key. Ollama is turned off.
 - **Two-step bootstrap.** FreeLLMAPI starts first. You create its dashboard account, add provider keys and copy the unified key into `.env`. Only then does Open WebUI start. This matters because Open WebUI saves some env-provided settings to its database on first boot (see Risks).
@@ -44,10 +45,10 @@ The order is strictly sequential: each step needs the one before it running. The
 
 ### Phase 1: Foundation
 - [x] **Task 1:** Scaffolding: `.env.example`, `.gitignore`, `scripts/init.sh` (S)
-- [ ] **Task 2:** FreeLLMAPI service runs healthy on `127.0.0.1:3001` (S)
+- [x] **Task 2:** FreeLLMAPI service runs healthy on `127.0.0.1:3001` (S)
 
 ### Checkpoint A: FreeLLMAPI up + human bootstrap
-- [ ] `docker compose ps` shows `freellmapi` healthy
+- [x] `docker compose ps` shows `freellmapi` healthy
 - [ ] **You:** create the dashboard account at http://localhost:3001, add provider keys (at least one with image models; check **Models → Image**), and paste the unified key into `.env` as `FREELLMAPI_API_KEY`
 - [ ] `curl` `/v1/models` with that key returns models
 
@@ -73,7 +74,7 @@ The order is strictly sequential: each step needs the one before it running. The
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Open WebUI saves env settings (connection URL/key, image settings) to its DB on first boot, so a later `.env` change has no effect | High | Start Open WebUI only after the key is in `.env` (Checkpoint A). In Task 3, check the pinned version's behaviour and `ENABLE_PERSISTENT_CONFIG`. Document the fix in the README: Admin → Settings, or reset the volume with your approval. |
+| Open WebUI saves env settings (connection URL/key, image settings) to its DB on first boot, so a later `.env` change has no effect | High | Start Open WebUI only after the key is in `.env` (Checkpoint A). In Task 3, check the pinned version's behaviour and `ENABLE_PERSISTENT_CONFIG`. Document the fix in the README: Admin → Settings, or reset `./data/open-webui` with your approval. |
 | Image env var names (`IMAGES_OPENAI_API_*`, `IMAGE_GENERATION_*`) are from memory and may differ in v0.13.5 | Med | In Task 4, check them against the Open WebUI docs or the image's `config.py` before use. |
 | `auto` isn't accepted as an image model by Open WebUI or FreeLLMAPI | Med | Fall back to a specific model id from **Models → Image** through `IMAGE_MODEL` in `.env`. |
 | None of the added providers serves images | Med | Checkpoint A explicitly asks for an image-capable provider. The smoke test reports a clear `[fail]` for images. |

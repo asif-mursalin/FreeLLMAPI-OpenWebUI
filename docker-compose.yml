@@ -1,0 +1,25 @@
+# FreeLLMAPI + Open WebUI. See SPEC.md and README.md.
+# Everything is published on 127.0.0.1 only (this machine).
+
+services:
+  freellmapi:
+    image: ghcr.io/tashfeenahmed/freellmapi:${FREELLMAPI_TAG:?set FREELLMAPI_TAG in .env (run ./scripts/init.sh)}
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      # Data lives in this project folder (gitignored). Runs as UID 1000.
+      - ./data/freellmapi:/app/server/data
+    # Lets the container reach services on the host (e.g. a proxy) on Linux.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
