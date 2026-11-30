@@ -73,14 +73,17 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Acceptance criteria:**
 - [ ] Image generation is turned on in Open WebUI with no admin-panel changes.
 - [ ] Asking for an image in a chat shows the generated image.
-- [ ] If `auto` is rejected, `IMAGE_MODEL` is set to a working model id and documented.
+- [x] If `auto` is rejected, `IMAGE_MODEL` is set to a working model id and documented. (`auto` works, so nothing to change.)
 
 **Verification:**
-- [ ] `curl -fsS -X POST http://127.0.0.1:3001/v1/images/generations -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"prompt":"a red apple"}'` returns `data[0].b64_json` or `data[0].url`
+- [x] `curl -fsS -X POST http://127.0.0.1:3001/v1/images/generations -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"prompt":"a red apple"}'` returns `data[0].b64_json` or `data[0].url`
 - [ ] Manual: an image prompt in a chat shows the image
 
 **Dependencies:** Task 3
-**Files:** `docker-compose.yml`, `.env.example`
+**Files:** `docker-compose.yml`, `tests/compose.test.sh`, `SPEC.md`, `tasks/plan.md`
+**Status:** Built for **fresh installs**, verified end to end with a throwaway Open WebUI: first-admin signup OK, second signup 403, `images.connections` created with model `auto`, and `POST /api/v1/images/generations` → HTTP 200 with a real 512×512 JPEG. `./tests/compose.test.sh` → 31/31.
+**Open:** your existing Open WebUI saved `image_generation.enable=false` / `images.connections=[]` on its first start in Task 3, so it ignores these env vars. It needs a one-time fix (see the decision in chat).
+**Note:** the only image provider right now is Pollinations, which allows 1 image every 45 s per IP. Requests faster than that fail with 402/503.
 **Scope:** XS
 
 ### ✅ Checkpoint B: UI end to end

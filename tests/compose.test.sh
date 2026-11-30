@@ -74,6 +74,16 @@ check "open-webui keeps login turned on (WEBUI_AUTH not false)" \
   q '(.services["open-webui"].environment.WEBUI_AUTH // "true") | ascii_downcase != "false"'
 check "open-webui does not inherit FreeLLMAPI's PORT=3001 (it must listen on 8080)" \
   q '(.services["open-webui"].environment.PORT // "8080") == "8080"'
+check "open-webui has image generation turned on" \
+  q '.services["open-webui"].environment.ENABLE_IMAGE_GENERATION == "true"'
+check "open-webui image engine is openai (OpenAI-compatible API)" \
+  q '.services["open-webui"].environment.IMAGE_GENERATION_ENGINE == "openai"'
+check "open-webui sends image requests to freellmapi" \
+  q '.services["open-webui"].environment.IMAGES_OPENAI_API_BASE_URL == "http://freellmapi:3001/v1"'
+check "open-webui image requests use the unified key from .env (non-empty)" \
+  q --arg k "$(env_value FREELLMAPI_API_KEY)" '($k | length > 0) and .services["open-webui"].environment.IMAGES_OPENAI_API_KEY == $k'
+check "open-webui image model comes from IMAGE_MODEL in .env ($(env_value IMAGE_MODEL))" \
+  q --arg m "$(env_value IMAGE_MODEL)" '($m | length > 0) and .services["open-webui"].environment.IMAGE_GENERATION_MODEL == $m'
 check "open-webui restarts unless stopped" \
   q '.services["open-webui"].restart == "unless-stopped"'
 

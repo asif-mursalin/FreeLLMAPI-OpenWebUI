@@ -31,8 +31,9 @@ services:
         condition: service_healthy
     # No env_file here on purpose: .env has PORT=3001 for FreeLLMAPI, and
     # Open WebUI's start.sh would listen on that instead of 8080.
-    # These env values are defaults; a setting saved in Admin -> Settings
-    # is stored in Open WebUI's DB and wins over them.
+    # IMPORTANT: Open WebUI copies these values into its DB on FIRST start
+    # (empty ./data/open-webui). After that the DB wins and changing them here
+    # has no effect; change them in Admin -> Settings instead.
     environment:
       OPENAI_API_BASE_URL: http://freellmapi:3001/v1
       OPENAI_API_KEY: ${FREELLMAPI_API_KEY:-}
@@ -41,6 +42,12 @@ services:
       ENABLE_SIGNUP: "false"
       # Keep the browser talking only to Open WebUI (no CORS concerns).
       ENABLE_DIRECT_CONNECTIONS: "false"
+      # Image generation through FreeLLMAPI's /v1/images/generations.
+      ENABLE_IMAGE_GENERATION: "true"
+      IMAGE_GENERATION_ENGINE: openai
+      IMAGES_OPENAI_API_BASE_URL: http://freellmapi:3001/v1
+      IMAGES_OPENAI_API_KEY: ${FREELLMAPI_API_KEY:-}
+      IMAGE_GENERATION_MODEL: ${IMAGE_MODEL:-auto}
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env (run ./scripts/init.sh)}
     ports:
       - "127.0.0.1:3000:8080"

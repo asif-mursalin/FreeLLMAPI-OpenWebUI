@@ -147,7 +147,7 @@ services:
 
 **Shell scripts:** `#!/usr/bin/env bash`, `set -euo pipefail`, no secrets echoed, non-zero exit on failure, short output in `[ok]` / `[fail]` lines.
 
-> Checked against the v0.13.5 source (2026-11-30): the first admin is never gated by `ENABLE_SIGNUP`, and signup turns itself off after the first user. All image env var names above exist. Env values are only defaults until an admin saves that settings page, after which the DB value wins. Open WebUI must not get `env_file: .env`, because its `start.sh` would listen on `PORT=3001`.
+> Checked against the v0.13.5 source (2026-11-30): the first admin is never gated by `ENABLE_SIGNUP`, and signup turns itself off after the first user. All image env var names above exist. **Correction (Task 4):** on its *first* start (empty `./data/open-webui`) Open WebUI copies all env-provided settings into its DB, about 410 rows. From then on the DB wins, and changing these env vars has no effect. The image settings are also turned once into an `images.connections` entry. So the env vars only configure a **fresh** install; later changes go through Admin → Settings. Open WebUI must not get `env_file: .env`, because its `start.sh` would listen on `PORT=3001`.
 
 ## Testing Strategy
 
