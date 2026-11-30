@@ -42,8 +42,8 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 
 ### ✅ Checkpoint A: FreeLLMAPI up + human bootstrap
 - [x] `freellmapi` is healthy
-- [ ] **You:** create the dashboard account, add provider keys (at least one image-capable provider), and set `FREELLMAPI_API_KEY` in `.env`
-- [ ] `curl -fsS -H "Authorization: Bearer $KEY" http://127.0.0.1:3001/v1/models` lists models
+- [x] **You:** create the dashboard account, add provider keys (at least one image-capable provider), and set `FREELLMAPI_API_KEY` in `.env`
+- [x] `curl -fsS -H "Authorization: Bearer $KEY" http://127.0.0.1:3001/v1/models` lists models
 
 ## Phase 2: Vertical slices
 

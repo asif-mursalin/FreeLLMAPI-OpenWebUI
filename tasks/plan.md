@@ -49,8 +49,8 @@ The order is strictly sequential: each step needs the one before it running. The
 
 ### Checkpoint A: FreeLLMAPI up + human bootstrap
 - [x] `docker compose ps` shows `freellmapi` healthy
-- [ ] **You:** create the dashboard account at http://localhost:3001, add provider keys (at least one with image models; check **Models → Image**), and paste the unified key into `.env` as `FREELLMAPI_API_KEY`
-- [ ] `curl` `/v1/models` with that key returns models
+- [x] **You:** create the dashboard account at http://localhost:3001, add provider keys (at least one with image models; check **Models → Image**), and paste the unified key into `.env` as `FREELLMAPI_API_KEY`
+- [x] `curl` `/v1/models` with that key returns models
 
 ### Phase 2: Vertical slices
 - [ ] **Task 3:** Chat slice: Open WebUI connected to FreeLLMAPI, admin-only signup (S)
