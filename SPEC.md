@@ -201,9 +201,159 @@ This is infrastructure, so testing means **verifying the running stack**, not un
 8. Neither service is reachable from another device on the LAN.
 9. Data persists across `docker compose down && docker compose up -d`.
 
-## Next Phase
+## Phase 2: Windows support
 
-- **Windows support.** Add PowerShell versions of the scripts (`init.ps1`, `smoke-test.ps1`) that behave the same as the `.sh` ones and run on Docker Desktop, plus a `.gitattributes` for line endings. Spec it once this phase works.
+Phase 1 (Linux) is complete. This phase makes the same stack usable on Windows
+with Docker Desktop. The compose file, `.env` and data layout don't change; only
+the helper scripts get Windows versions.
+
+### Objective
+
+As a Windows user with Docker Desktop, I can set up and check the stack from
+**PowerShell or cmd**, with the same behaviour and the same `[ok]`/`[fail]`
+output as the Linux scripts, without installing Bash, jq or anything else.
+
+### Assumptions (confirmed)
+
+1. Shells: **Windows PowerShell 5.1** (built into Windows) **and PowerShell 7**,
+   plus **cmd** through `.cmd` launchers. No PowerShell-7-only syntax (`&&`,
+   `||`, `?:`, `??`, `ForEach-Object -Parallel`).
+2. Docker Desktop with the WSL 2 backend and Compose v2+.
+3. Only the user-facing scripts and their tests are ported (`init`, `smoke-test`).
+   `compose.test.sh` and `readme.test.sh` stay Bash-only; they check files that
+   are the same on every platform.
+4. **Testing:** you run the PowerShell tests on Windows. No Windows machine is
+   available yet, so the Windows criteria below stay open until you have one.
+   What I can check here runs in Bash (`tests/windows.test.sh`).
+
+### Commands (Windows)
+
+```powershell
+# First-time setup (PowerShell or cmd)
+scripts\init.cmd
+
+# Smoke test (PowerShell or cmd)
+scripts\smoke-test.cmd
+
+# Skip the image call
+#   PowerShell: $env:SMOKE_SKIP_IMAGE = "1"; scripts\smoke-test.cmd
+#   cmd:        set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd
+#   (the quotes matter: without them cmd stores "1 " with a trailing space)
+
+# Script tests (Windows)
+tests\init.test.cmd
+tests\smoke.test.cmd
+
+# Static checks for the Windows files (run on Linux/macOS/Git Bash)
+./tests/windows.test.sh
+```
+
+`docker compose …` commands are the same on every platform.
+
+### New files
+
+```
+.
+├── .gitattributes        → Line endings: LF for .sh/.yml/.env*, CRLF for .ps1/.cmd
+├── scripts/
+│   ├── init.ps1          → Same behaviour as init.sh
+│   ├── init.cmd          → Launcher: powershell -NoProfile -ExecutionPolicy Bypass -File init.ps1
+│   ├── smoke-test.ps1    → Same checks as smoke-test.sh
+│   └── smoke-test.cmd    → Launcher
+└── tests/
+    ├── init.test.ps1 / init.test.cmd    → Same cases as init.test.sh (throwaway copy)
+    ├── smoke.test.ps1 / smoke.test.cmd  → Same cases as smoke.test.sh
+    └── windows.test.sh   → Static checks runnable here (see Testing)
+```
+
+### Behaviour
+
+**`init.ps1`** matches `init.sh`:
+- Refuses if `.env` exists (non-zero exit, file unchanged).
+- Copies `.env.example` and fills `ENCRYPTION_KEY` and `WEBUI_SECRET_KEY`
+  with 64 hex characters each from `System.Security.Cryptography.RandomNumberGenerator`.
+- Writes `.env` as **UTF-8 without BOM, LF line endings**. PowerShell 5.1's
+  `Set-Content -Encoding UTF8` adds a BOM, which would break the first variable,
+  so it uses `[IO.File]::WriteAllText` with `UTF8Encoding($false)`.
+- Restricts `.env` to the current user: inheritance off, only the current user
+  has access. This is the Windows equivalent of mode 600.
+- Never prints a secret. Works when run from any directory.
+
+**`smoke-test.ps1`** runs the same checks as `smoke-test.sh`, with these
+replacements:
+
+| Bash tool | PowerShell replacement |
+|---|---|
+| `jq` | `ConvertFrom-Json` |
+| `curl` | `Invoke-WebRequest -UseBasicParsing`, with non-2xx status codes caught rather than thrown |
+| `ss -tlnH` | `Get-NetTCPConnection -State Listen -LocalPort 3000,3001`, or `[skip]` if unavailable |
+
+Everything else is the same:
+- The same short image prompt and 46 s retry, and `SMOKE_SKIP_IMAGE=1`.
+- Exits 0 only if every check passes.
+- Never prints the key.
+
+**`.cmd` launchers** call `powershell.exe` (5.1, always present) with
+`-NoProfile -ExecutionPolicy Bypass -File "%~dp0<name>.ps1"`, and pass the exit
+code through.
+
+### Code style
+
+```powershell
+#Requires -Version 5.1
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+function Pass([string]$m) { Write-Host "[ok]   $m" }
+function Fail([string]$m) { Write-Host "[fail] $m"; $script:Failures++ }
+```
+
+The output format and wording are identical to the Bash scripts, so the README
+and the tests can describe both the same way.
+
+### Testing
+
+| Level | Check | Where |
+|---|---|---|
+| Static (here) | `.gitattributes` gives `.ps1`/`.cmd` CRLF and `.sh`/`.yml`/`.env.example` LF (`git check-attr`) | `tests/windows.test.sh` |
+| Static (here) | Every `.ps1` has a `.cmd` launcher with `-ExecutionPolicy Bypass` and `exit /b %ERRORLEVEL%` | `tests/windows.test.sh` |
+| Static (here) | No PowerShell-7-only syntax; no `Set-Content`/`Out-File` writing `.env` | `tests/windows.test.sh` |
+| Static (here) | `.ps1` and `.sh` scripts print the same `[ok]`/`[fail]` check names | `tests/windows.test.sh` |
+| Windows | `init.test.ps1`: same cases as `init.test.sh`, plus no BOM, LF only, and the ACL is user-only | you, on Windows |
+| Windows | `smoke.test.ps1`: same cases as `smoke.test.sh` | you, on Windows |
+| Windows | Both launchers work from cmd **and** PowerShell 5.1, and from PowerShell 7 if installed | you, on Windows |
+
+### Boundaries
+
+Same as phase 1, plus:
+- **Always:** keep the `.sh` and `.ps1` scripts in step. A change to one needs
+  the same change to the other, and `windows.test.sh` checks the check names
+  match.
+- **Never:** change the compose file or `.env` format for Windows. If Windows
+  needs something different, ask first.
+
+### Success criteria
+
+1. `./tests/windows.test.sh` passes here, and every phase-1 test still passes.
+2. *(Windows)* From cmd and from PowerShell 5.1, `scripts\init.cmd` creates a
+   working `.env` (no BOM, LF, user-only ACL), and a second run refuses.
+3. *(Windows)* After the bootstrap steps, `scripts\smoke-test.cmd` exits 0 on
+   Docker Desktop.
+4. *(Windows)* `tests\init.test.cmd` and `tests\smoke.test.cmd` pass.
+5. The README has a Windows section with these commands.
+
+Criteria 2–4 stay open until you run them on a Windows machine.
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| Nothing can be run on Windows yet | Static checks here. Keep the PowerShell simple and close to the Bash version. Windows criteria stay open. |
+| PowerShell 5.1 `Invoke-WebRequest` throws on 4xx/5xx and is slow without `-UseBasicParsing` | Wrap calls in a helper that returns the status and body. Always pass `-UseBasicParsing`. |
+| `.env` written with a BOM or CRLF breaks `docker compose` | Write with `UTF8Encoding($false)` and `\n`. The Windows test checks the bytes. |
+| Git `core.autocrlf=true` converts `.sh`/`.env.example` to CRLF on Windows | `.gitattributes` pins line endings per file type. |
+| FreeLLMAPI (UID 1000) writing to a bind mount on a Windows path | Docker Desktop's Windows file sharing doesn't enforce UIDs. Verify during the Windows run, and note that the project folder can also live in WSL for speed. |
+| Docker Desktop's ports show up under a different process, or not at all, in `Get-NetTCPConnection` | Check the local address only. `[skip]` if nothing is found rather than failing. |
 
 ## Out of Scope
 
