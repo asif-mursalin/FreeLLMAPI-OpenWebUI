@@ -31,6 +31,60 @@ if [ -z "$(git ls-files --eol | awk '$1 ~ /crlf/ && $NF !~ /\.(ps1|cmd)$/')" ]; 
   pass "no committed non-Windows file contains CRLF"
 else fail "no committed non-Windows file contains CRLF"; fi
 
+# --- Windows scripts: expected files ----------------------------------------
+EXPECTED_PS1=(scripts/init.ps1 tests/init.test.ps1)
+for f in "${EXPECTED_PS1[@]}"; do
+  [ -f "$f" ] && pass "$f exists" || fail "$f exists"
+done
+
+mapfile -t PS1 < <(ls scripts/*.ps1 tests/*.ps1 2>/dev/null)
+for f in "${PS1[@]}"; do
+  name="$(basename "$f" .ps1)"; cmd="${f%.ps1}.cmd"
+
+  # Launcher: runs from cmd or PowerShell, bypasses execution policy, passes the exit code.
+  if [ -f "$cmd" ] \
+     && grep -qF -- "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%~dp0$name.ps1\" %*" "$cmd" \
+     && grep -qiF -- 'exit /b %ERRORLEVEL%' "$cmd"; then
+    pass "$cmd launches $name.ps1 (Bypass, passes the exit code)"
+  else fail "$cmd launches $name.ps1 (Bypass, passes the exit code)"; fi
+
+  # PowerShell 5.1 compatible.
+  head -1 "$f" | tr -d '\r' | grep -qx '#Requires -Version 5.1' \
+    && pass "$f starts with #Requires -Version 5.1" || fail "$f starts with #Requires -Version 5.1"
+  bad="$(grep -nE '&&|\|\||\?\?|\?\.[A-Za-z]|-Parallel|\$Is(Windows|Linux|MacOS)\b' "$f" | grep -vE '^[0-9]+:\s*#' || true)"
+  [ -z "$bad" ] && pass "$f has no PowerShell-7-only syntax" \
+                || fail "$f has no PowerShell-7-only syntax: $(echo "$bad" | head -3 | tr '\n' ' ')"
+  # 5.1 reads BOM-less .ps1 files as ANSI, so keep them ASCII.
+  LC_ALL=C grep -q '[^[:print:][:space:]]' "$f" \
+    && fail "$f is ASCII only" || pass "$f is ASCII only"
+
+  # Working-tree line endings (so copying the folder, not just cloning, works).
+  for w in "$f" "$cmd"; do
+    [ -f "$w" ] || continue
+    lines="$(wc -l < "$w")"; crlf="$(grep -c $'\r$' "$w")"
+    [ "$lines" -gt 0 ] && [ "$lines" = "$crlf" ] && pass "$w has CRLF line endings" \
+                                                 || fail "$w has CRLF line endings ($crlf of $lines)"
+  done
+done
+
+# Scripts must write .env with an explicit BOM-less encoding, and never print secrets.
+for f in scripts/*.ps1; do
+  [ -f "$f" ] || continue
+  grep -qE 'Set-Content|Out-File|Add-Content' "$f" \
+    && fail "$f doesn't use Set-Content/Out-File/Add-Content (5.1 adds a BOM)" \
+    || pass "$f doesn't use Set-Content/Out-File/Add-Content (5.1 adds a BOM)"
+  grep -nE 'Write-(Host|Output)' "$f" | grep -qE '\$(EncryptionKey|WebuiSecretKey|Key)\b' \
+    && fail "$f never prints a secret variable" || pass "$f never prints a secret variable"
+done
+if [ -f scripts/init.ps1 ]; then
+  grep -qF 'UTF8Encoding $false' scripts/init.ps1 && grep -qF 'WriteAllText' scripts/init.ps1 \
+    && pass "init.ps1 writes .env as UTF-8 without BOM" || fail "init.ps1 writes .env as UTF-8 without BOM"
+  grep -qF 'RandomNumberGenerator' scripts/init.ps1 \
+    && pass "init.ps1 uses a cryptographic RNG" || fail "init.ps1 uses a cryptographic RNG"
+  grep -qF 'SetAccessRuleProtection' scripts/init.ps1 \
+    && pass "init.ps1 restricts .env to the current user" || fail "init.ps1 restricts .env to the current user"
+fi
+
 echo
 [ "$failures" -eq 0 ] && echo "All Windows static tests passed." || echo "$failures Windows static test(s) failed."
 exit $(( failures > 0 ))

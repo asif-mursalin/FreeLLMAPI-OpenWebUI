@@ -162,7 +162,7 @@ See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → 
 **Description:** `scripts/init.ps1` with the same behaviour as `init.sh`, a `scripts/init.cmd` launcher, and `tests/init.test.ps1` + `tests/init.test.cmd` covering the same cases as `init.test.sh`, plus no BOM, LF only and a user-only ACL.
 
 **Acceptance criteria:**
-- [ ] `init.ps1`:
+- [x] `init.ps1`:
   - Refuses if `.env` exists.
   - Writes two different 64-hex secrets from `RandomNumberGenerator`.
   - Keeps the tags from `.env.example` and leaves `FREELLMAPI_API_KEY` empty.
@@ -170,21 +170,22 @@ See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → 
   - User-only ACL.
   - Prints no secret.
   - Works from any directory.
-- [ ] `init.cmd` launches it with `-NoProfile -ExecutionPolicy Bypass` and returns its exit code.
-- [ ] `init.test.ps1` runs in a throwaway copy and never touches the real `.env`.
-- [ ] `windows.test.sh` additionally checks:
+- [x] `init.cmd` launches it with `-NoProfile -ExecutionPolicy Bypass` and returns its exit code.
+- [x] `init.test.ps1` runs in a throwaway copy and never touches the real `.env`.
+- [x] `windows.test.sh` additionally checks:
   - Every `.ps1` in `scripts/` and `tests/` has a `.cmd` launcher with `Bypass` and `exit /b`.
   - No PowerShell-7-only syntax.
   - No `Set-Content`/`Out-File` writing `.env`.
   - `#Requires -Version 5.1`.
 
 **Verification:**
-- [ ] *(here)* `./tests/windows.test.sh` fails before the files exist and passes after
-- [ ] *(here)* `./tests/init.test.sh` still passes
+- [x] *(here)* `./tests/windows.test.sh` fails before the files exist and passes after
+- [x] *(here)* `./tests/init.test.sh` still passes
 - [ ] *(Windows)* `tests\init.test.cmd` passes from cmd and from PowerShell 5.1
 
 **Dependencies:** Task 7
 **Files:** `scripts/init.ps1`, `scripts/init.cmd`, `tests/init.test.ps1`, `tests/init.test.cmd`, `tests/windows.test.sh`
+**Status:** Done here; **not yet run on Windows.** `./tests/windows.test.sh` → 34/34 (launchers, `#Requires 5.1`, no PS7-only syntax, ASCII only, CRLF in the working tree, no Set-Content/Out-File, no secret printed, BOM-less write, crypto RNG, ACL). All 7 deliberate breakages were caught. `init.test.ps1` has 18 cases, including no BOM, no CR and a user-only ACL. It runs through `init.cmd` on Windows, or with the current pwsh elsewhere. Git stores the files as LF and checks them out as CRLF.
 **Scope:** S
 
 ### Task 9: Smoke slice

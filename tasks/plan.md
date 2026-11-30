@@ -134,7 +134,7 @@ The init and smoke slices are independent of each other. They run in sequence on
 - [x] **Task 7:** `.gitattributes` + `tests/windows.test.sh` with line-ending checks (XS)
 
 ### Phase 2b: Vertical slices
-- [ ] **Task 8:** Init slice: `init.ps1`, `init.cmd`, `init.test.ps1`, `init.test.cmd` (S)
+- [x] **Task 8:** Init slice: `init.ps1`, `init.cmd`, `init.test.ps1`, `init.test.cmd` (S)
 - [ ] **Task 9:** Smoke slice: `smoke-test.ps1`, `smoke-test.cmd`, `smoke.test.ps1`, `smoke.test.cmd` (M)
 
 ### Phase 2c: Docs
