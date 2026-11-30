@@ -95,17 +95,18 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Description:** One script that runs every automated check from the spec's testing table and prints `[ok]` / `[fail]` lines.
 
 **Acceptance criteria:**
-- [ ] Checks: compose config is valid; no `:latest`; ports only on 127.0.0.1; both containers healthy/running; Open WebUI → FreeLLMAPI ping; `/v1/models` ≥1; chat completion returns non-empty content; image generation returns `b64_json`/`url`.
-- [ ] Reads the key from `.env` and never prints it. Fails clearly if the key is missing. Retries once on 429/5xx.
-- [ ] Exits 0 only if every check passes.
+- [x] Checks: compose config is valid; no `:latest`; ports only on 127.0.0.1; both containers healthy/running; Open WebUI → FreeLLMAPI ping; `/v1/models` ≥1; chat completion returns non-empty content; image generation returns `b64_json`/`url`.
+- [x] Reads the key from `.env` and never prints it. Fails clearly if the key is missing. Retries once on 429/5xx.
+- [x] Exits 0 only if every check passes.
 
 **Verification:**
-- [ ] `bash -n` and `shellcheck` (if installed) are clean
-- [ ] `./scripts/smoke-test.sh` → exit 0 on the running stack
-- [ ] Negative test: `docker compose stop open-webui` → script exits non-zero with a `[fail]` line, then restart the service
+- [x] `bash -n` is clean (shellcheck isn't installed here)
+- [x] `./scripts/smoke-test.sh` → exit 0 on the running stack
+- [x] Negative test: `docker compose stop open-webui` → script exits non-zero with a `[fail]` line, then restart the service
 
 **Dependencies:** Task 4
-**Files:** `scripts/smoke-test.sh`
+**Files:** `scripts/smoke-test.sh`, `tests/smoke.test.sh`
+**Status:** Done. `./tests/smoke.test.sh` → 6/6 (syntax; missing key → clear `[fail]`; open-webui stopped → non-zero + `[fail]`; full run → 13/13 `[ok]` incl. a real image; the key is never printed). Image check uses a short prompt and waits 46 s before its one retry. `SMOKE_SKIP_IMAGE=1` skips the image call.
 **Scope:** S
 
 ### Task 6: `README.md`
@@ -123,7 +124,7 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Scope:** XS
 
 ### ✅ Checkpoint C: Complete
-- [ ] `./scripts/smoke-test.sh` exits 0
+- [x] `./scripts/smoke-test.sh` exits 0
 - [ ] After `docker compose down && docker compose up -d`, the login, chats and provider keys persist
 - [ ] All 9 spec success criteria are met
 - [ ] Your final review

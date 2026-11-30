@@ -61,11 +61,11 @@ The order is strictly sequential: each step needs the one before it running. The
 - [x] A second signup attempt is refused
 
 ### Phase 3: Verification + docs
-- [ ] **Task 5:** `scripts/smoke-test.sh` covering every automated check in the spec (S)
+- [x] **Task 5:** `scripts/smoke-test.sh` covering every automated check in the spec (S)
 - [ ] **Task 6:** `README.md` quick start and bootstrap guide (XS)
 
 ### Checkpoint C: Complete
-- [ ] `./scripts/smoke-test.sh` exits 0
+- [x] `./scripts/smoke-test.sh` exits 0
 - [ ] `docker compose down && docker compose up -d` keeps the login, chats and provider keys
 - [ ] All 9 spec success criteria are met
 - [ ] Your review
