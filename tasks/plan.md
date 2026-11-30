@@ -66,8 +66,8 @@ The order is strictly sequential: each step needs the one before it running. The
 
 ### Checkpoint C: Complete
 - [x] `./scripts/smoke-test.sh` exits 0
-- [ ] `docker compose down && docker compose up -d` keeps the login, chats and provider keys
-- [ ] All 9 spec success criteria are met
+- [x] `docker compose down && docker compose up -d` keeps the login, chats and provider keys
+- [x] All 9 spec success criteria are met (2026-11-30: data survived your down/up; both healthy within ~2 min; smoke test 0; LAN IP 192.168.x:3000/3001 refused, listeners 127.0.0.1 only)
 - [ ] Your review
 
 ## Risks and Mitigations
