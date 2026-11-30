@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Checks README.md against SPEC.md: every command in the spec's Commands block
+# appears verbatim, the required topics are covered, local links resolve, and
+# no secret-looking values are present.  Usage: ./tests/readme.test.sh
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+failures=0
+pass() { echo "[ok]   $1"; }
+fail() { echo "[fail] $1"; failures=$((failures + 1)); }
+has() { grep -qF -- "$2" README.md 2>/dev/null && pass "$1" || fail "$1"; }
+
+[ -f README.md ] && pass "README.md exists" || fail "README.md exists"
+
+# Every command from SPEC.md's Commands block, verbatim.
+mapfile -t cmds < <(sed -n '/^## Commands/,/^## Project Structure/p' SPEC.md \
+  | sed -n '/^```bash/,/^```$/p' | grep -vE '^```|^#|^[[:space:]]*$')
+[ "${#cmds[@]}" -ge 10 ] && pass "found ${#cmds[@]} commands in SPEC.md" || fail "found commands in SPEC.md"
+for c in "${cmds[@]}"; do has "README has command: $c" "$c"; done
+
+# Bootstrap order and key topics.
+has "starts freellmapi alone first"             "docker compose up -d freellmapi"
+has "links the FreeLLMAPI dashboard"            "http://localhost:3001"
+has "links Open WebUI"                          "http://localhost:3000"
+has "explains where the unified key goes"       "FREELLMAPI_API_KEY"
+has "says the setup code is not the unified key" "setup code"
+has "asks for an image-capable provider"        "Models → Image"
+has "warns never to change ENCRYPTION_KEY"      "ENCRYPTION_KEY"
+has "explains Open WebUI first-start settings"  "Admin → Settings"
+has "explains the ./data/open-webui reset"      "./data/open-webui"
+has "mentions root-owned files need sudo"       "sudo"
+has "covers the Pollinations limits"            "Pollinations"
+has "documents SMOKE_SKIP_IMAGE"                "SMOKE_SKIP_IMAGE"
+has "mentions localhost-only exposure"          "127.0.0.1"
+
+# Local links resolve.
+bad=""
+while IFS= read -r link; do
+  [ -e "$link" ] || bad="$bad $link"
+done < <(grep -oE '\]\([^)#]+\)' README.md 2>/dev/null | sed -E 's/^\]\(|\)$//g' | grep -vE '^[a-z]+://')
+[ -z "$bad" ] && pass "all local links resolve" || fail "all local links resolve (missing:$bad)"
+
+# No secrets.
+if grep -qE '[0-9a-f]{64}|freellmapi-[A-Za-z0-9_-]{20,}' README.md 2>/dev/null; then
+  fail "no secret-looking values"; else pass "no secret-looking values"; fi
+
+echo
+[ "$failures" -eq 0 ] && echo "All README tests passed." || echo "$failures README test(s) failed."
+exit $(( failures > 0 ))

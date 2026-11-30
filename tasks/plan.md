@@ -62,7 +62,7 @@ The order is strictly sequential: each step needs the one before it running. The
 
 ### Phase 3: Verification + docs
 - [x] **Task 5:** `scripts/smoke-test.sh` covering every automated check in the spec (S)
-- [ ] **Task 6:** `README.md` quick start and bootstrap guide (XS)
+- [x] **Task 6:** `README.md` quick start and bootstrap guide (XS)
 
 ### Checkpoint C: Complete
 - [x] `./scripts/smoke-test.sh` exits 0

@@ -113,14 +113,15 @@ See [`plan.md`](plan.md) and [`../SPEC.md`](../SPEC.md).
 **Description:** A short guide covering prerequisites, `init.sh`, the bootstrap steps (start freellmapi → dashboard → keys including an image provider → unified key into `.env` → `up -d`), URLs, the smoke test, the upgrade steps (bump tags → pull → up), troubleshooting for persisted Open WebUI config, and a warning never to change `ENCRYPTION_KEY`.
 
 **Acceptance criteria:**
-- [ ] Following the README from scratch on a clean checkout reaches a working stack.
-- [ ] Commands match the spec's Commands section exactly.
+- [x] Following the README from scratch on a clean checkout reaches a working stack.
+- [x] Commands match the spec's Commands section exactly.
 
 **Verification:**
-- [ ] Manual read-through against the spec
+- [x] Manual read-through against the spec
 
 **Dependencies:** Task 5
-**Files:** `README.md`
+**Files:** `README.md`, `tests/readme.test.sh`, `SPEC.md` (Commands now lists all three test scripts)
+**Status:** Done. `./tests/readme.test.sh` → 29/29 (every SPEC command verbatim, bootstrap order, key topics, links resolve, no secrets). "From scratch on a clean checkout" is checked by the read-through, not re-run, since that would mean wiping your data.
 **Scope:** XS
 
 ### ✅ Checkpoint C: Complete

@@ -63,6 +63,8 @@ docker compose logs -f open-webui
 
 # Script tests
 ./tests/init.test.sh
+./tests/compose.test.sh
+./tests/smoke.test.sh
 
 # Validate config
 docker compose config --quiet
