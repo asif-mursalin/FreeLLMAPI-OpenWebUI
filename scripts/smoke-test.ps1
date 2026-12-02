@@ -125,12 +125,12 @@ if ($null -ne $cfg) {
     foreach ($svc in $services) {
         $img = [string](Get-Prop $svc 'image')
         if (($img -notmatch ':[^/]+$') -or ($img -match ':latest$')) { $pinned = $false }
-        foreach ($port in (Get-Array $svc 'ports')) {
-            if ((Get-Prop $port 'host_ip') -ne '127.0.0.1') { $local = $false }
-        }
+    }
+    foreach ($port in (Get-Array (Get-Prop (Get-Prop $cfg 'services') 'freellmapi') 'ports')) {
+        if ((Get-Prop $port 'host_ip') -ne '127.0.0.1') { $local = $false }
     }
     if ($pinned) { Pass "every image has a pinned tag (no :latest)" } else { Fail "every image has a pinned tag (no :latest)" }
-    if ($local) { Pass "compose publishes ports on 127.0.0.1 only" } else { Fail "compose publishes ports on 127.0.0.1 only" }
+    if ($local) { Pass "compose publishes freellmapi on 127.0.0.1 only" } else { Fail "compose publishes freellmapi on 127.0.0.1 only" }
 }
 else {
     Fail "docker compose config is valid (is .env present? run scripts\init.cmd)"
@@ -138,15 +138,15 @@ else {
 
 # --- exposure ----------------------------------------------------------------
 if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
-    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort 3000, 3001 -ErrorAction SilentlyContinue |
+    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort 3001 -ErrorAction SilentlyContinue |
         ForEach-Object { "$($_.LocalAddress):$($_.LocalPort)" } | Sort-Object -Unique)
     if ($listeners.Count -eq 0) {
-        Fail "ports 3000/3001 listen on 127.0.0.1 only (found: none visible to Get-NetTCPConnection)"
+        Fail "port 3001 (freellmapi) listens on 127.0.0.1 only (found: none visible to Get-NetTCPConnection)"
     }
     elseif (@($listeners | Where-Object { $_ -notmatch '^127\.0\.0\.1:' }).Count -eq 0) {
-        Pass "ports 3000/3001 listen on 127.0.0.1 only"
+        Pass "port 3001 (freellmapi) listens on 127.0.0.1 only"
     }
-    else { Fail "ports 3000/3001 listen on 127.0.0.1 only (found: $($listeners -join ' '))" }
+    else { Fail "port 3001 (freellmapi) listens on 127.0.0.1 only (found: $($listeners -join ' '))" }
 }
 else { Skip "listening-port check (Get-NetTCPConnection not available)" }
 

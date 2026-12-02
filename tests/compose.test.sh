@@ -23,8 +23,8 @@ q() { jq -e "$@" <<<"$cfg"; }
 # --- every service ---------------------------------------------------------
 check "no image uses :latest or an untagged image" \
   q '[.services[].image] | all(test(":[^/]+$") and (test(":latest$") | not))'
-check "every published port is bound to 127.0.0.1 only" \
-  q '[.services[].ports[]?] | all(.host_ip == "127.0.0.1")'
+check "only open-webui port 3000 is published beyond 127.0.0.1" \
+  q '[.services | to_entries[] | .key as $k | .value.ports[]? | select(.host_ip != "127.0.0.1") | "\($k):\(.published)"] == ["open-webui:3000"]'
 check "no Watchtower / autoupdate service" \
   q '[.services | keys[] | test("watchtower")] | any | not'
 
@@ -34,6 +34,8 @@ check "freellmapi image is pinned to FREELLMAPI_TAG from .env ($FREELLMAPI_TAG)"
   q --arg img "ghcr.io/tashfeenahmed/freellmapi:$FREELLMAPI_TAG" '.services.freellmapi.image == $img'
 check "freellmapi publishes 127.0.0.1:3001 -> 3001" \
   q '.services.freellmapi.ports | any(.host_ip == "127.0.0.1" and .published == "3001" and .target == 3001)'
+check "freellmapi (dashboard + API) is never published beyond 127.0.0.1" \
+  q '.services.freellmapi.ports | all(.host_ip == "127.0.0.1")'
 check "freellmapi stores data in ./data/freellmapi (bind mount in this folder)" \
   q --arg src "$ROOT/data/freellmapi" '.services.freellmapi.volumes | any(.type == "bind" and .target == "/app/server/data" and .source == $src)'
 check "no Docker named volumes are used" \
@@ -52,8 +54,8 @@ check "freellmapi gets ENCRYPTION_KEY from .env" \
 OPENWEBUI_TAG="$(env_value OPENWEBUI_TAG)"
 check "open-webui image is pinned to OPENWEBUI_TAG from .env ($OPENWEBUI_TAG)" \
   q --arg img "ghcr.io/open-webui/open-webui:$OPENWEBUI_TAG" '.services["open-webui"].image == $img'
-check "open-webui publishes 127.0.0.1:3000 -> 8080" \
-  q '.services["open-webui"].ports | any(.host_ip == "127.0.0.1" and .published == "3000" and .target == 8080)'
+check "open-webui publishes 3000 -> 8080 on all interfaces (for the router forward)" \
+  q '.services["open-webui"].ports | any((.host_ip // "") == "" and .published == "3000" and .target == 8080)'
 check "open-webui stores data in ./data/open-webui (bind mount in this folder)" \
   q --arg src "$ROOT/data/open-webui" '.services["open-webui"].volumes | any(.type == "bind" and .target == "/app/backend/data" and .source == $src)'
 check "open-webui waits for freellmapi to be healthy" \

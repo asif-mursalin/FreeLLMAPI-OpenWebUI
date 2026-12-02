@@ -1,5 +1,6 @@
 # FreeLLMAPI + Open WebUI. See SPEC.md and README.md.
-# Everything is published on 127.0.0.1 only (this machine).
+# FreeLLMAPI (3001) is published on 127.0.0.1 only (this machine).
+# Open WebUI (3000) listens on every interface so a router can forward it.
 
 services:
   freellmapi:
@@ -50,7 +51,9 @@ services:
       IMAGE_GENERATION_MODEL: ${IMAGE_MODEL:-auto}
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env (run ./scripts/init.sh)}
     ports:
-      - "127.0.0.1:3000:8080"
+      # All interfaces, for public access through a router port forward.
+      # Never do this for freellmapi: its dashboard holds the provider keys.
+      - "3000:8080"
     volumes:
       # Data lives in this project folder (gitignored). The image runs as root.
       - ./data/open-webui:/app/backend/data

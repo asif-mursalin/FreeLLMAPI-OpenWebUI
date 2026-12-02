@@ -43,18 +43,18 @@ if cfg="$(docker compose config --format json 2>/dev/null)"; then
   pass "docker compose config is valid"
   if jq -e '[.services[].image] | all(test(":[^/]+$") and (test(":latest$") | not))' <<<"$cfg" >/dev/null; then
     pass "every image has a pinned tag (no :latest)"; else fail "every image has a pinned tag (no :latest)"; fi
-  if jq -e '[.services[].ports[]?] | all(.host_ip == "127.0.0.1")' <<<"$cfg" >/dev/null; then
-    pass "compose publishes ports on 127.0.0.1 only"; else fail "compose publishes ports on 127.0.0.1 only"; fi
+  if jq -e '[.services.freellmapi.ports[]?] | all(.host_ip == "127.0.0.1")' <<<"$cfg" >/dev/null; then
+    pass "compose publishes freellmapi on 127.0.0.1 only"; else fail "compose publishes freellmapi on 127.0.0.1 only"; fi
 else
   fail "docker compose config is valid (is .env present? run ./scripts/init.sh)"
 fi
 
 # --- exposure ----------------------------------------------------------------
 if command -v ss >/dev/null 2>&1; then
-  listeners="$(ss -tlnH 2>/dev/null | awk '{print $4}' | grep -E ':(3000|3001)$' || true)"
+  listeners="$(ss -tlnH 2>/dev/null | awk '{print $4}' | grep -E ':3001$' || true)"
   if [ -n "$listeners" ] && ! grep -vqE '^127\.0\.0\.1:' <<<"$listeners"; then
-    pass "ports 3000/3001 listen on 127.0.0.1 only"
-  else fail "ports 3000/3001 listen on 127.0.0.1 only (found: $(echo $listeners))"; fi
+    pass "port 3001 (freellmapi) listens on 127.0.0.1 only"
+  else fail "port 3001 (freellmapi) listens on 127.0.0.1 only (found: $(echo $listeners))"; fi
 else skip "listening-port check ('ss' not installed)"; fi
 
 # --- containers --------------------------------------------------------------

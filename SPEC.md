@@ -14,7 +14,7 @@ Run [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) locally in Docker.
 
 ### Assumptions (confirmed)
 1. Use the **prebuilt image** `ghcr.io/tashfeenahmed/freellmapi`, pinned to a release tag. No source build.
-2. Bind both services to **127.0.0.1 only**. Nothing is reachable from the LAN or the internet.
+2. Bind FreeLLMAPI to **127.0.0.1 only**. Open WebUI listens on all interfaces (port 3000) so a router can forward it; HTTPS comes later. *(Changed 2026-12-02: originally both were 127.0.0.1 only.)*
 3. In Open WebUI, the first signup becomes admin, then **signup is disabled**.
 4. **No Ollama**. FreeLLMAPI is the only model backend.
 5. Docker 29.x and Compose v5 are installed on the host. **This phase supports Linux only.** Windows comes in the next phase.
@@ -22,7 +22,7 @@ Run [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) locally in Docker.
 ### Architecture
 
 ```
-Browser ──► 127.0.0.1:3000 ──► open-webui ──(internal net)──► http://freellmapi:3001/v1
+Browser ──► <host>:3000 ───► open-webui ──(internal net)──► http://freellmapi:3001/v1
 Browser ──► 127.0.0.1:3001 ──► freellmapi (dashboard + /v1) ──► free LLM providers (internet)
 ```
 
@@ -100,7 +100,7 @@ docker compose pull && docker compose up -d
 
 ## Code Style
 
-**Compose:** a pinned tag on every image, ports always bound to `127.0.0.1`, healthchecks, data bind-mounted under `./data/`, secrets only from `.env`.
+**Compose:** a pinned tag on every image, freellmapi ports always bound to `127.0.0.1` (only open-webui:3000 is public), healthchecks, data bind-mounted under `./data/`, secrets only from `.env`.
 
 ```yaml
 services:
@@ -141,7 +141,7 @@ services:
       IMAGE_GENERATION_MODEL: ${IMAGE_MODEL:-auto}   # check that `auto` is accepted; otherwise set a model id from Models → Image
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set in .env}
     ports:
-      - "127.0.0.1:3000:8080"
+      - "3000:8080"   # all interfaces, for the router forward
     volumes:
       - ./data/open-webui:/app/backend/data
     restart: unless-stopped
@@ -158,13 +158,13 @@ This is infrastructure, so testing means **verifying the running stack**, not un
 | Level | Check | How |
 |---|---|---|
 | Script | `init.sh` makes valid secrets, mode 600, never overwrites, never prints secrets | `./tests/init.test.sh` |
-| Static | Compose file is valid, no `:latest`, all ports on 127.0.0.1 | `docker compose config --quiet` + grep in `smoke-test.sh` |
+| Static | Compose file is valid, no `:latest`, freellmapi only on 127.0.0.1, only open-webui:3000 public | `docker compose config --quiet` + grep in `smoke-test.sh` |
 | Health | Both containers are `healthy`/`running` | `docker compose ps` |
 | API | `GET /v1/models` with the unified key returns ≥1 model | `curl` in `smoke-test.sh` |
 | E2E API | `POST /v1/chat/completions` (model `auto`) returns non-empty content | `curl` in `smoke-test.sh` |
 | E2E images | `POST /v1/images/generations` returns `data[0]` with `b64_json` or `url` | `curl` in `smoke-test.sh` |
 | Network | Open WebUI container can reach `http://freellmapi:3001/api/ping` | `docker compose exec open-webui curl …` |
-| Exposure | Neither port answers on the LAN IP | `ss -tlnp` shows only `127.0.0.1:3000/3001` |
+| Exposure | 3001 doesn't answer on the LAN IP; 3000 does | `ss -tlnp` shows `127.0.0.1:3001` and `0.0.0.0:3000` |
 | Manual UI | Log in to Open WebUI, pick a model, get a streamed reply, and generate one image in a chat | browser |
 | Persistence | After `down` + `up`, the admin login, chats and provider keys still exist | manual |
 
@@ -172,7 +172,7 @@ This is infrastructure, so testing means **verifying the running stack**, not un
 
 **Always**
 - Pin image tags. Keep secrets only in `.env` (gitignored), never in compose or scripts.
-- Bind published ports to `127.0.0.1`.
+- Bind FreeLLMAPI's port to `127.0.0.1`. Open WebUI's 3000 is the only port published beyond it.
 - Run `docker compose config --quiet` before telling the user something is done.
 - Keep all persistent data in `./data/` inside this project folder (bind mounts, not Docker named volumes), so it's visible and easy to move with the project.
 
