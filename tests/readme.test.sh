@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Checks README.md against SPEC.md: every command in the spec's Commands block
-# appears verbatim, the required topics are covered, local links resolve, and
-# no secret-looking values are present.  Usage: ./tests/readme.test.sh
+# Checks the docs (README.md + SETUP-LINUX.md + SETUP-WINDOWS.md, combined)
+# against SPEC.md: every command in the spec's Commands block appears verbatim,
+# the required topics are covered, local links resolve, and no secret-looking
+# values are present.  Usage: ./tests/readme.test.sh
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,9 +10,15 @@ cd "$ROOT"
 failures=0
 pass() { echo "[ok]   $1"; }
 fail() { echo "[fail] $1"; failures=$((failures + 1)); }
-has() { grep -qF -- "$2" README.md 2>/dev/null && pass "$1" || fail "$1"; }
+DOCS=(README.md SETUP-LINUX.md SETUP-WINDOWS.md)
+docs_text() { cat "${DOCS[@]}" 2>/dev/null; }
+has() { docs_text | grep -qF -- "$2" && pass "$1" || fail "$1"; }
 
 [ -f README.md ] && pass "README.md exists" || fail "README.md exists"
+for d in SETUP-LINUX.md SETUP-WINDOWS.md; do
+  [ -f "$d" ] && pass "$d exists" || fail "$d exists"
+  grep -qF "]($d)" README.md 2>/dev/null && pass "README.md links to $d" || fail "README.md links to $d"
+done
 
 # Every command from SPEC.md's Commands block, verbatim.
 mapfile -t cmds < <(sed -n '/^## Commands/,/^## Project Structure/p' SPEC.md \
@@ -51,15 +58,15 @@ has "covers the Pollinations limits"            "Pollinations"
 has "documents SMOKE_SKIP_IMAGE"                "SMOKE_SKIP_IMAGE"
 has "mentions localhost-only exposure"          "127.0.0.1"
 
-# Local links resolve.
+# Local links resolve (in every doc).
 bad=""
 while IFS= read -r link; do
   [ -e "$link" ] || bad="$bad $link"
-done < <(grep -oE '\]\([^)#]+\)' README.md 2>/dev/null | sed -E 's/^\]\(|\)$//g' | grep -vE '^[a-z]+://')
+done < <(grep -ohE '\]\([^)#]+' "${DOCS[@]}" 2>/dev/null | sed -E 's/^\]\(//' | grep -vE '^[a-z]+://')
 [ -z "$bad" ] && pass "all local links resolve" || fail "all local links resolve (missing:$bad)"
 
-# No secrets.
-if grep -qE '[0-9a-f]{64}|freellmapi-[A-Za-z0-9_-]{20,}' README.md 2>/dev/null; then
+# No secrets (in any doc).
+if grep -qE '[0-9a-f]{64}|freellmapi-[A-Za-z0-9_-]{20,}' "${DOCS[@]}" 2>/dev/null; then
   fail "no secret-looking values"; else pass "no secret-looking values"; fi
 
 echo

@@ -24,6 +24,10 @@ reach them. Data lives in `./data/` in this folder (gitignored). See
 [Troubleshooting](#troubleshooting) ·
 [Data and secrets](#data-and-secrets)
 
+**Setup guides for each system:**
+[Windows setup](SETUP-WINDOWS.md) ·
+[Linux setup](SETUP-LINUX.md)
+
 ## Prerequisites
 
 - **Linux:** Docker with Compose v2+ (`docker compose version`), plus `bash`,
