@@ -163,3 +163,10 @@ set "SMOKE_SKIP_IMAGE="
   docker compose up -d
   ```
 
+## Good to know
+
+- For faster disk access you can keep the project inside WSL instead
+  (`\\wsl$\Ubuntu\home\you\...`). Then use the Linux scripts from a WSL shell
+  (`./scripts/init.sh`, `./scripts/smoke-test.sh`), not the `.cmd` ones:
+  cmd can't run from a `\\wsl$` folder, and Windows file permissions don't
+  apply there.

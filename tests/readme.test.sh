@@ -67,9 +67,16 @@ for doc in "${DOCS[@]}"; do   # links are relative to the file they're in
 done
 [ -z "$bad" ] && pass "all local links resolve" || fail "all local links resolve (missing:$bad)"
 
-# The Windows guide is Windows-only: no Linux mentions or Linux commands.
-if grep -qiE 'linux|macos|git bash|\.sh\b|SETUP-LINUX' docs/SETUP-WINDOWS.md 2>/dev/null; then
-  fail "docs/SETUP-WINDOWS.md doesn't mention Linux"; else pass "docs/SETUP-WINDOWS.md doesn't mention Linux"; fi
+# The Windows guide is Windows-only: no Linux mentions or Linux commands,
+# except in its "Good to know" section (the optional WSL tip).
+win_main="$(sed '/^## Good to know/,/^## /{/^## Good to know/d;/^## /!d}' docs/SETUP-WINDOWS.md 2>/dev/null)"
+if grep -qiE 'linux|macos|git bash|\.sh\b|SETUP-LINUX' <<<"$win_main"; then
+  fail "docs/SETUP-WINDOWS.md doesn't mention Linux (outside Good to know)"
+else pass "docs/SETUP-WINDOWS.md doesn't mention Linux (outside Good to know)"; fi
+good="$(sed -n '/^## Good to know/,/^## [^G]/p' docs/SETUP-WINDOWS.md 2>/dev/null)"
+grep -qF 'faster disk access' <<<"$good" \
+  && pass "docs/SETUP-WINDOWS.md has the WSL tip in a separate Good to know section" \
+  || fail "docs/SETUP-WINDOWS.md has the WSL tip in a separate Good to know section"
 
 # No test results or task tracking in the docs (that belongs in tasks/).
 if grep -qiE 'checkpoint|tasks/todo\.md|tasks/plan\.md|not been run on windows|status:\*\*' "${DOCS[@]}" 2>/dev/null; then
