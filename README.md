@@ -14,201 +14,15 @@ Both are published on `127.0.0.1` only, so other devices on your network can't
 reach them. Data lives in `./data/` in this folder (gitignored). See
 [SPEC.md](SPEC.md) for the full design.
 
+**Setup guides for each system:**
+- [Windows setup](docs/SETUP-WINDOWS.md)
+- [Linux setup](docs/SETUP-LINUX.md)
+
 **Contents:**
-[Prerequisites](#prerequisites) ·
-[First-time setup](#first-time-setup) ·
-[Everyday commands](#everyday-commands) ·
-[Windows](#windows-docker-desktop) ·
 [Image generation](#image-generation) ·
 [Upgrading](#upgrading) ·
 [Troubleshooting](#troubleshooting) ·
 [Data and secrets](#data-and-secrets)
-
-## Prerequisites
-
-- **Linux:** Docker with Compose v2+ (`docker compose version`), plus `bash`,
-  `curl`, `jq` and `openssl` for the scripts.
-- **Windows:** Docker Desktop (WSL 2 backend). Nothing else; see
-  [Windows](#windows-docker-desktop).
-- About 7 GB of disk for the images. Open WebUI alone is about 6.4 GB.
-
-The commands below are for Linux. On Windows, every `docker compose …` command
-is the same, and the scripts have `.cmd` versions (see the
-[table](#windows-docker-desktop)).
-
-## First-time setup
-
-The order matters: Open WebUI copies its settings into its database the first
-time it starts, so it must start **after** the unified key is in `.env`.
-
-1. **Create `.env` with fresh secrets.** This refuses to run if `.env` already
-   exists, and never prints the secrets.
-
-   ```bash
-   ./scripts/init.sh
-   ```
-
-2. **Start FreeLLMAPI on its own.**
-
-   ```bash
-   docker compose up -d freellmapi
-   docker compose ps
-   ```
-
-   Wait until it shows `healthy`.
-
-3. **Set up the dashboard** at <http://localhost:3001>.
-   - Create your dashboard account. The first-run **setup code** printed in
-     `docker compose logs -f freellmapi` is only for this step. It is **not**
-     the unified key.
-   - On **Keys**, add provider keys. Make sure at least one provider can make
-     images: check **Models → Image**. Pollinations works without a key, but
-     see [Image generation](#image-generation) for its limits.
-   - Copy your **unified key** (it starts with `freellmapi-`).
-
-4. **Paste the unified key into `.env`** as `FREELLMAPI_API_KEY=…`.
-
-5. **Start everything.**
-
-   ```bash
-   docker compose up -d
-   ```
-
-6. **Create your Open WebUI admin** at <http://localhost:3000>. The first
-   account becomes admin. After that, signup is closed.
-
-7. **Check it all works.**
-
-   ```bash
-   ./scripts/smoke-test.sh
-   ```
-
-## Everyday commands
-
-```bash
-# Start / stop / status
-docker compose up -d
-docker compose down
-docker compose ps
-
-# Logs
-docker compose logs -f freellmapi
-docker compose logs -f open-webui
-
-# Validate config
-docker compose config --quiet
-
-# Smoke test (health + model list + one chat completion + one image)
-./scripts/smoke-test.sh
-
-# Script tests
-./tests/init.test.sh
-./tests/compose.test.sh
-./tests/smoke.test.sh
-./tests/readme.test.sh
-./tests/windows.test.sh
-```
-
-| Test | What it checks |
-|---|---|
-| `init.test.sh` | `init.sh` makes valid secrets, mode 600, never overwrites, never prints them (runs in a throwaway copy) |
-| `compose.test.sh` | The compose file: pinned tags, localhost-only ports, data in `./data/`, Open WebUI wiring |
-| `smoke.test.sh` | The smoke test itself. It briefly stops Open WebUI to check the failure is caught, then starts it again |
-| `readme.test.sh` | This README lists every command from the spec, and contains no secrets |
-| `windows.test.sh` | Static checks for the Windows files: line endings, launchers, PowerShell 5.1 syntax, same checks as the Linux scripts |
-
-### Smoke test
-
-`./scripts/smoke-test.sh` prints one `[ok]`/`[fail]` line per check and exits 0
-only if all pass. It checks the compose config, pinned tags, localhost-only
-ports, that both containers are healthy, that Open WebUI can reach FreeLLMAPI,
-`/v1/models`, one chat completion and one image. It reads the key from `.env`
-and never prints it.
-
-The image check counts against the Pollinations limit (below). To skip it, for
-example right after making an image yourself:
-
-```bash
-SMOKE_SKIP_IMAGE=1 ./scripts/smoke-test.sh
-```
-
-## Windows (Docker Desktop)
-
-> **Status:** the Windows scripts have not been run on Windows yet. They pass
-> the static checks in `./tests/windows.test.sh`, but the first real run is
-> still pending (Checkpoint E in [tasks/todo.md](tasks/todo.md)). Please report
-> anything that doesn't work.
-
-**You need** Windows 10 or 11 with
-[Docker Desktop](https://www.docker.com/products/docker-desktop/) (WSL 2
-backend). Nothing else: the scripts use the PowerShell built into Windows (5.1)
-and also work in PowerShell 7.
-
-Every `docker compose …` command above is the same on Windows. Only the two
-scripts differ, and each has a `.cmd` launcher that works from **cmd or
-PowerShell**. The launchers also avoid the "running scripts is disabled on this
-system" error, for that one run only.
-
-| Linux | Windows (cmd or PowerShell) |
-|---|---|
-| `./scripts/init.sh` | `scripts\init.cmd` |
-| `./scripts/smoke-test.sh` | `scripts\smoke-test.cmd` |
-| `./tests/init.test.sh` | `tests\init.test.cmd` |
-| `./tests/smoke.test.sh` | `tests\smoke.test.cmd` |
-
-First-time setup is the same as [above](#first-time-setup). In step 1, run
-`scripts\init.cmd` from the project folder. In step 7, run
-`scripts\smoke-test.cmd`.
-
-To skip the image call in the smoke test:
-
-```powershell
-# PowerShell
-$env:SMOKE_SKIP_IMAGE = "1"; scripts\smoke-test.cmd
-# Turn the image check back on (the variable stays set in this window until you do):
-Remove-Item Env:SMOKE_SKIP_IMAGE
-```
-
-```bat
-:: cmd (keep the quotes, or cmd stores "1 " with a trailing space)
-set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd
-:: Turn the image check back on (the variable stays set in this window until you do):
-set "SMOKE_SKIP_IMAGE="
-```
-
-**Windows notes:**
-
-- `scripts\init.cmd` makes `.env` readable by your Windows user only. You can
-  still edit it in Notepad. Save it as **UTF-8**, not "UTF-8 with BOM", or
-  Docker Compose misreads the first setting.
-- Clone with Git rather than downloading a ZIP. `.gitattributes` gives every
-  file the line endings it needs, whatever your `core.autocrlf` setting.
-- Keep the project in a normal folder on an NTFS drive, e.g. `C:\Users\you\freellmapi`.
-  **Not in a OneDrive-synced folder** (Documents and Desktop often are): OneDrive
-  would upload `.env` with its secrets, and `./data/` with your chats and keys.
-- For faster disk access you can keep the project inside WSL instead
-  (`\\wsl$\Ubuntu\home\you\...`). Then use the Linux scripts from a WSL shell
-  (`./scripts/init.sh`, `./scripts/smoke-test.sh`), not the `.cmd` ones:
-  cmd can't run from a `\\wsl$` folder, and Windows file permissions don't
-  apply there.
-- If `init.cmd` says it couldn't restrict access to your user, the folder isn't
-  on an NTFS drive. Move it, or use WSL as above.
-- Run the scripts as your normal user, not "as administrator". Otherwise `.env`
-  may belong to the admin account.
-- If your organisation sets the PowerShell execution policy through
-  Group Policy, `-ExecutionPolicy Bypass` can't override it and the `.cmd`
-  scripts won't run. Ask your IT team.
-- To reset Open WebUI (see [Troubleshooting](#troubleshooting)), no `sudo` is
-  needed:
-
-  ```powershell
-  docker compose stop open-webui
-  Remove-Item -Recurse -Force .\data\open-webui\webui.db*, .\data\open-webui\uploads, .\data\open-webui\vector_db
-  docker compose up -d
-  ```
-
-- Static checks for the Windows files run on Linux, macOS or Git Bash:
-  `./tests/windows.test.sh`.
 
 ## Image generation
 
@@ -239,7 +53,7 @@ If Pollinations is your only image provider:
    docker compose pull && docker compose up -d
    ```
 
-4. Run `./scripts/smoke-test.sh`.
+4. Run `./scripts/smoke-test.sh` (on Windows: `scripts\smoke-test.cmd`).
 
 ## Troubleshooting
 
@@ -253,7 +67,7 @@ database wins. Change settings in Open WebUI under **Admin → Settings** instea
 To start Open WebUI over from scratch instead, which **deletes all accounts and
 chats**, stop it and remove its database, uploads and vector store. The files
 are owned by root (the image runs as root), so on Linux this needs `sudo`
-(on Windows, see the [PowerShell version](#windows-docker-desktop)):
+(on Windows, see the [PowerShell version](docs/SETUP-WINDOWS.md#everyday-use-on-windows)):
 
 ```bash
 docker compose stop open-webui
@@ -275,7 +89,7 @@ copy of `.env`.
 - Check `FREELLMAPI_API_KEY` in `.env` is the unified key, not the setup code.
 - If you added the key after Open WebUI's first start, set it under
   **Admin → Settings → Connections** (see above).
-- Run `./scripts/smoke-test.sh` to see which step fails.
+- Run `./scripts/smoke-test.sh` (on Windows: `scripts\smoke-test.cmd`) to see which step fails.
 
 ### Chat replies include the model's "thinking"
 
