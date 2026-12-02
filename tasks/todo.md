@@ -226,7 +226,28 @@ See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → 
 ### ✅ Checkpoint D: Done here
 - [x] `./tests/windows.test.sh` passes (55/55)
 - [x] All phase-1 tests still pass (init 17, compose 31, readme 39; smoke 6 at Task 5, scripts unchanged since)
-- [ ] Your review of the `.ps1` scripts
+- [x] Your review of the `.ps1` scripts. An independent reviewer found no critical issues and five important ones, all fixed:
+  1. `smoke-test.ps1` could skip a check on an unexpected error and still exit 0. It now has a script-level `trap` that counts the error as a failure, with the key hidden.
+  2. The exposure check skipped where Bash fails. It now reports `[fail]` when no listener is visible, and `[skip]` only when the cmdlet is missing.
+  3. The README pointed to a `\\wsl$` location that the `.cmd` scripts can't use. It now says to use the Linux scripts from a WSL shell, and `init.ps1` prints a clear message about NTFS/WSL when it can't set permissions.
+  4. PowerShell 7 was never run on Windows. Both `.test.ps1` files now also run with `pwsh` when it's installed.
+  5. The temp file had its folder's inherited permissions for a short window. Secrets are now written inside a user-only temp folder that its files inherit from.
+
+  Also fixed:
+  - The key is hidden before error text is shortened, in both `.ps1` and `.sh`.
+  - `Push-Location` instead of `Set-Location`.
+  - An empty body is no longer parsed as JSON.
+  - `$r` is reset before each run in the tests, and setup failures are reported.
+  - The PowerShell-7-only parameter grep was extended.
+  - README: how to clear `SMOKE_SKIP_IMAGE`, and warnings about OneDrive, Group Policy and running as administrator.
+
+  Nits skipped:
+  - `[fail]` output goes to stdout, not stderr.
+  - Three slightly different `.env` readers.
+  - An empty `docker inspect` state message.
+  - An `@{}` error print.
+
+  **Note:** `windows.test.sh` guards against the scripts drifting from the Bash versions and against known 5.1 pitfalls. It doesn't prove the behaviour; only Checkpoint E does.
 
 ### ⏳ Checkpoint E: Verified on Windows (needs a Windows machine)
 - [ ] *(Windows)* `scripts\init.cmd` from cmd and from PowerShell 5.1 → working `.env` (no BOM, LF, user-only ACL); a second run refuses

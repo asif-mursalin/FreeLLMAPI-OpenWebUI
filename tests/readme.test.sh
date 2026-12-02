@@ -28,6 +28,11 @@ has "README shows SMOKE_SKIP_IMAGE in PowerShell" '$env:SMOKE_SKIP_IMAGE = "1"; 
 has "README shows SMOKE_SKIP_IMAGE in cmd (quoted)" 'set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd'
 has "README has a Windows section"               "## Windows (Docker Desktop)"
 has "README says Windows is not yet verified"    "not been run on Windows yet"
+has "README: WSL projects use the Linux scripts" "use the Linux scripts from a WSL shell"
+has "README: clear SMOKE_SKIP_IMAGE (PowerShell)" "Remove-Item Env:SMOKE_SKIP_IMAGE"
+has "README: clear SMOKE_SKIP_IMAGE (cmd)"        'set "SMOKE_SKIP_IMAGE="'
+has "README warns about OneDrive"                "OneDrive"
+has "README mentions Group Policy"               "Group Policy"
 
 # Bootstrap order and key topics.
 has "starts freellmapi alone first"             "docker compose up -d freellmapi"

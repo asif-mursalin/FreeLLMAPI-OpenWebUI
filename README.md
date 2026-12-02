@@ -142,11 +142,15 @@ To skip the image call in the smoke test:
 ```powershell
 # PowerShell
 $env:SMOKE_SKIP_IMAGE = "1"; scripts\smoke-test.cmd
+# Turn the image check back on (the variable stays set in this window until you do):
+Remove-Item Env:SMOKE_SKIP_IMAGE
 ```
 
 ```bat
 :: cmd (keep the quotes, or cmd stores "1 " with a trailing space)
 set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd
+:: Turn the image check back on (the variable stays set in this window until you do):
+set "SMOKE_SKIP_IMAGE="
 ```
 
 **Windows notes:**
@@ -156,9 +160,21 @@ set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd
   Docker Compose misreads the first setting.
 - Clone with Git rather than downloading a ZIP. `.gitattributes` gives every
   file the line endings it needs, whatever your `core.autocrlf` setting.
-- `./data/` works in any folder. For faster disk access, keep the project
-  inside WSL, e.g. `\\wsl$\Ubuntu\home\you\...`. From a WSL shell you can then
-  use the Linux scripts as well.
+- Keep the project in a normal folder on an NTFS drive, e.g. `C:\Users\you\freellmapi`.
+  **Not in a OneDrive-synced folder** (Documents and Desktop often are): OneDrive
+  would upload `.env` with its secrets, and `./data/` with your chats and keys.
+- For faster disk access you can keep the project inside WSL instead
+  (`\\wsl$\Ubuntu\home\you\...`). Then use the Linux scripts from a WSL shell
+  (`./scripts/init.sh`, `./scripts/smoke-test.sh`), not the `.cmd` ones:
+  cmd can't run from a `\\wsl$` folder, and Windows file permissions don't
+  apply there.
+- If `init.cmd` says it couldn't restrict access to your user, the folder isn't
+  on an NTFS drive. Move it, or use WSL as above.
+- Run the scripts as your normal user, not "as administrator". Otherwise `.env`
+  may belong to the admin account.
+- If your organisation sets the PowerShell execution policy through
+  Group Policy, `-ExecutionPolicy Bypass` can't override it and the `.cmd`
+  scripts won't run. Ask your IT team.
 - To reset Open WebUI (see [Troubleshooting](#troubleshooting)), no `sudo` is
   needed:
 

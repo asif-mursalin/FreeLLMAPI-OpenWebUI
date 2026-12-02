@@ -22,7 +22,7 @@ eol_is() {  # eol_is <path> <lf|crlf>
 for p in scripts/init.sh scripts/smoke-test.sh tests/init.test.sh docker-compose.yml .env.example README.md SPEC.md; do
   eol_is "$p" lf
 done
-for p in scripts/init.ps1 scripts/smoke-test.ps1 tests/init.test.ps1 scripts/init.cmd scripts/smoke-test.cmd tests/init.test.cmd; do
+for p in scripts/init.ps1 scripts/smoke-test.ps1 tests/init.test.ps1 tests/smoke.test.ps1 scripts/init.cmd scripts/smoke-test.cmd tests/init.test.cmd tests/smoke.test.cmd; do
   eol_is "$p" crlf
 done
 
@@ -51,7 +51,7 @@ for f in "${PS1[@]}"; do
   # PowerShell 5.1 compatible.
   head -1 "$f" | tr -d '\r' | grep -qx '#Requires -Version 5.1' \
     && pass "$f starts with #Requires -Version 5.1" || fail "$f starts with #Requires -Version 5.1"
-  bad="$(grep -nE '&&|\|\||\?\?|\?\.[A-Za-z]|-Parallel|\$Is(Windows|Linux|MacOS)\b' "$f" | grep -vE '^[0-9]+:\s*#' || true)"
+  bad="$(grep -nE '&&|\|\||\?\?|\?\.[A-Za-z]|-Parallel|\$Is(Windows|Linux|MacOS)\b|-AsHashtable|-SkipHttpErrorCheck|-StatusCodeVariable|-NoEnumerate|ConvertFrom-Json[^|]*-Depth' "$f" | grep -vE '^[0-9]+:\s*#' || true)"
   [ -z "$bad" ] && pass "$f has no PowerShell-7-only syntax" \
                 || fail "$f has no PowerShell-7-only syntax: $(echo "$bad" | head -3 | tr '\n' ' ')"
   # 5.1 reads BOM-less .ps1 files as ANSI, so keep them ASCII.
@@ -79,6 +79,12 @@ done
 if [ -f scripts/init.ps1 ]; then
   grep -qF 'UTF8Encoding $false' scripts/init.ps1 && grep -qF 'WriteAllText' scripts/init.ps1 \
     && pass "init.ps1 writes .env as UTF-8 without BOM" || fail "init.ps1 writes .env as UTF-8 without BOM"
+  grep -qF 'ContainerInherit' scripts/init.ps1 \
+    && pass "init.ps1 writes the secrets inside a user-only temp folder (no unrestricted moment)" \
+    || fail "init.ps1 writes the secrets inside a user-only temp folder (no unrestricted moment)"
+  grep -qF 'NTFS' scripts/init.ps1 \
+    && pass "init.ps1 explains a permission failure (non-NTFS / WSL folder)" \
+    || fail "init.ps1 explains a permission failure (non-NTFS / WSL folder)"
   grep -qF 'RandomNumberGenerator' scripts/init.ps1 \
     && pass "init.ps1 uses a cryptographic RNG" || fail "init.ps1 uses a cryptographic RNG"
   grep -qF 'SetAccessRuleProtection' scripts/init.ps1 \
@@ -112,6 +118,39 @@ if [ -f scripts/smoke-test.ps1 ]; then
     && grep -qF 'Start-Sleep -Seconds 46' scripts/smoke-test.ps1 \
     && pass "smoke-test.ps1 uses the short image prompt and the 46 s retry" \
     || fail "smoke-test.ps1 uses the short image prompt and the 46 s retry"
+
+  # Review fixes (Checkpoint D).
+  grep -qE '^trap \{' scripts/smoke-test.ps1 && grep -A8 -E '^trap \{' scripts/smoke-test.ps1 | grep -qF 'Failures++' \
+    && pass "smoke-test.ps1 counts any unexpected error as a failure (script-level trap)" \
+    || fail "smoke-test.ps1 counts any unexpected error as a failure (script-level trap)"
+  grep -qF 'Skip "listening-port check (no listener' scripts/smoke-test.ps1 \
+    && fail "smoke-test.ps1 fails (not skips) when no listener is visible, like smoke-test.sh" \
+    || pass "smoke-test.ps1 fails (not skips) when no listener is visible, like smoke-test.sh"
+  hide="$(grep -nE 'Hide-Key \(?(\[string\])?\$msg' scripts/smoke-test.ps1 | head -1 | cut -d: -f1)"
+  cut="$(grep -n 'Substring(0, 200)' scripts/smoke-test.ps1 | head -1 | cut -d: -f1)"
+  [ -n "$hide" ] && [ -n "$cut" ] && [ "$hide" -lt "$cut" ] \
+    && pass "smoke-test.ps1 hides the key before shortening error text" \
+    || fail "smoke-test.ps1 hides the key before shortening error text"
+  grep -qF 'redact | head -c 200' scripts/smoke-test.sh \
+    && pass "smoke-test.sh hides the key before shortening error text" \
+    || fail "smoke-test.sh hides the key before shortening error text"
+  grep -qF 'Push-Location' scripts/smoke-test.ps1 && ! grep -qF 'Set-Location' scripts/smoke-test.ps1 \
+    && pass "smoke-test.ps1 returns to the caller's folder" \
+    || fail "smoke-test.ps1 returns to the caller's folder"
+  grep -qF 'IsNullOrWhiteSpace' scripts/smoke-test.ps1 \
+    && pass "smoke-test.ps1 doesn't parse an empty body as JSON" \
+    || fail "smoke-test.ps1 doesn't parse an empty body as JSON"
+fi
+for t in tests/init.test.ps1 tests/smoke.test.ps1; do
+  [ -f "$t" ] || continue
+  grep -qF 'Get-Command pwsh' "$t" \
+    && pass "$t also runs under PowerShell 7 (pwsh) when installed" \
+    || fail "$t also runs under PowerShell 7 (pwsh) when installed"
+done
+if [ -f tests/smoke.test.ps1 ]; then
+  grep -qF '$r = $null' tests/smoke.test.ps1 \
+    && pass "smoke.test.ps1 resets the result before each run" \
+    || fail "smoke.test.ps1 resets the result before each run"
 fi
 
 echo
