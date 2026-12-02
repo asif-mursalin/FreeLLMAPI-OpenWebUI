@@ -67,6 +67,10 @@ for doc in "${DOCS[@]}"; do   # links are relative to the file they're in
 done
 [ -z "$bad" ] && pass "all local links resolve" || fail "all local links resolve (missing:$bad)"
 
+# The Windows guide is Windows-only: no Linux mentions or Linux commands.
+if grep -qiE 'linux|macos|git bash|\.sh\b|SETUP-LINUX' docs/SETUP-WINDOWS.md 2>/dev/null; then
+  fail "docs/SETUP-WINDOWS.md doesn't mention Linux"; else pass "docs/SETUP-WINDOWS.md doesn't mention Linux"; fi
+
 # No test results or task tracking in the docs (that belongs in tasks/).
 if grep -qiE 'checkpoint|tasks/todo\.md|tasks/plan\.md|not been run on windows|status:\*\*' "${DOCS[@]}" 2>/dev/null; then
   fail "docs contain no test results or task tracking"; else pass "docs contain no test results or task tracking"; fi

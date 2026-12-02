@@ -101,17 +101,31 @@ time it starts, so it must start **after** the unified key is in `.env`.
 
 ## Everyday use on Windows
 
-Every `docker compose …` command in [Everyday commands](SETUP-LINUX.md#everyday-commands) is
-the same on Windows. Only the scripts differ. Each has a `.cmd` launcher that
-works from **cmd or PowerShell**, and also avoids the "running scripts is
-disabled on this system" error, for that one run only.
+Run these in PowerShell or cmd, in the project folder:
 
-| Linux | Windows (cmd or PowerShell) |
-|---|---|
-| `./scripts/init.sh` | `scripts\init.cmd` |
-| `./scripts/smoke-test.sh` | `scripts\smoke-test.cmd` |
-| `./tests/init.test.sh` | `tests\init.test.cmd` |
-| `./tests/smoke.test.sh` | `tests\smoke.test.cmd` |
+```powershell
+# Start / stop / status
+docker compose up -d
+docker compose down
+docker compose ps
+
+# Logs (press Ctrl+C to stop following)
+docker compose logs -f freellmapi
+docker compose logs -f open-webui
+
+# Validate config
+docker compose config --quiet
+
+# Smoke test (health + model list + one chat completion + one image)
+scripts\smoke-test.cmd
+
+# Script tests
+tests\init.test.cmd
+tests\smoke.test.cmd
+```
+
+The `.cmd` scripts work from **cmd or PowerShell**, and also avoid the
+"running scripts is disabled on this system" error, for that one run only.
 
 To skip the image call in the smoke test:
 
@@ -136,14 +150,8 @@ set "SMOKE_SKIP_IMAGE="
   and save over it.
 - Why not as administrator: `.env` would belong to the admin account, and your
   normal account couldn't read it.
-- For faster disk access you can keep the project inside WSL instead
-  (`\\wsl$\Ubuntu\home\you\...`). Then use the Linux scripts from a WSL shell
-  (`./scripts/init.sh`, `./scripts/smoke-test.sh`), not the `.cmd` ones:
-  cmd can't run from a `\\wsl$` folder, and Windows file permissions don't
-  apply there.
 - If `init.cmd` says it couldn't restrict access to your user, the folder isn't
-  on an NTFS drive (e.g. a USB stick or network share). Move it to `C:\`, or use
-  WSL as above.
+  on an NTFS drive (e.g. a USB stick or network share). Move it to `C:\`.
 - If your organisation sets the PowerShell execution policy through
   Group Policy, `-ExecutionPolicy Bypass` can't override it and the `.cmd`
   scripts won't run. Ask your IT team.
@@ -155,5 +163,3 @@ set "SMOKE_SKIP_IMAGE="
   docker compose up -d
   ```
 
-- Static checks for the Windows files run on Linux, macOS or Git Bash:
-  `./tests/windows.test.sh`.
