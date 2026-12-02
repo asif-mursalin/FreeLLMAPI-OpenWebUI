@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "e28f98e7-223e-4f54-a157-898b2407d6fb",
+  "receiptId": "669e43da-ac8f-4e23-9f87-b30572795c51",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/candidate.json",
   "output": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/stack.html",
   "specification": {
-    "sha256": "a528ac7fec5cc27ed51bae5dface2c8c0bf25a831792761aec7162eb02468a88",
-    "bytes": 5030
+    "sha256": "1fb737ff5326743a6d2a6c17651bd1196ab4c28f45ec024c5ada9f26f8bcffd2",
+    "bytes": 5623
   },
   "artifact": {
-    "sha256": "62a427eeb651ea1589f850bf97449dff159c0e080ce2a3b70065fcc7ec8425e2",
-    "bytes": 849848
+    "sha256": "9b81f14c87c704a7501b31c5304834c6b74325b0408109784af0e6fbf3ffba85",
+    "bytes": 853182
   }
 }

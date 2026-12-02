@@ -10,40 +10,41 @@
       "url": "https://github.com/asif-mursalin/FreeLLMAPI-OpenWebUI.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "ba491e855e828c5ef7d4c0551ef1a682503937ef"
+      "revision": "a193aa12d484575ccc4e98cdb14907d89d2f9e9f"
     }
   },
   "components": [
-    { "id": "browser", "type": "external", "label": "Your browser", "sublabel": "this machine only", "pos": [40, 90], "size": [130, 60] },
-    { "id": "openwebui", "type": "frontend", "label": "Open WebUI", "sublabel": "chat + image UI :8080", "pos": [300, 90], "size": [150, 60], "tag": "v0.13.5",
+    { "id": "browser", "type": "external", "label": "Your browser", "sublabel": "on this machine", "pos": [40, 90], "size": [130, 60] },
+    { "id": "internet", "type": "external", "label": "Internet users", "sublabel": "via router forward", "pos": [40, 250], "size": [130, 60] },
+    { "id": "openwebui", "type": "frontend", "label": "Open WebUI", "sublabel": "public :3000 → 8080", "pos": [320, 90], "size": [150, 60], "tag": "v0.13.5",
       "sources": [
-        { "path": "docker-compose.yml", "line": 27, "end_line": 30, "label": "service + depends_on" },
-        { "path": "docker-compose.yml", "line": 37, "end_line": 51, "label": "OpenAI + image settings" },
-        { "path": "docker-compose.yml", "line": 52, "end_line": 53, "label": "127.0.0.1:3000" }
+        { "path": "docker-compose.yml", "line": 28, "end_line": 32, "label": "service + depends_on" },
+        { "path": "docker-compose.yml", "line": 38, "end_line": 52, "label": "OpenAI + image settings" },
+        { "path": "docker-compose.yml", "line": 53, "end_line": 56, "label": "3000 on all interfaces" }
       ] },
-    { "id": "freellmapi", "type": "backend", "label": "FreeLLMAPI", "sublabel": "/v1 API + dashboard", "pos": [620, 90], "size": [150, 60], "tag": "v0.16.55",
+    { "id": "freellmapi", "type": "backend", "label": "FreeLLMAPI", "sublabel": "/v1 API + dashboard", "pos": [640, 90], "size": [150, 60], "tag": "v0.16.55",
       "sources": [
-        { "path": "docker-compose.yml", "line": 5, "end_line": 12, "label": "service + 127.0.0.1:3001" },
-        { "path": "docker-compose.yml", "line": 19, "end_line": 20, "label": "/api/ping healthcheck" }
+        { "path": "docker-compose.yml", "line": 6, "end_line": 13, "label": "service + 127.0.0.1:3001" },
+        { "path": "docker-compose.yml", "line": 20, "end_line": 21, "label": "/api/ping healthcheck" }
       ] },
-    { "id": "providers", "type": "cloud", "label": "Free LLM providers", "sublabel": "chat + image (Pollinations)", "pos": [930, 90], "size": [160, 60],
+    { "id": "providers", "type": "cloud", "label": "Free LLM providers", "sublabel": "chat + image (Pollinations)", "pos": [950, 90], "size": [160, 60],
       "sources": [
-        { "path": "README.md", "line": 27, "end_line": 43, "label": "image provider limits" }
+        { "path": "README.md", "line": 28, "end_line": 44, "label": "image provider limits" }
       ] },
-    { "id": "owui_data", "type": "database", "label": "./data/open-webui", "sublabel": "accounts, chats, uploads", "pos": [300, 250], "size": [150, 60],
+    { "id": "owui_data", "type": "database", "label": "./data/open-webui", "sublabel": "accounts, chats, uploads", "pos": [320, 250], "size": [150, 60],
       "sources": [
-        { "path": "docker-compose.yml", "line": 54, "end_line": 56, "label": "bind mount" }
+        { "path": "docker-compose.yml", "line": 57, "end_line": 59, "label": "bind mount" }
       ] },
-    { "id": "fla_data", "type": "database", "label": "./data/freellmapi", "sublabel": "encrypted provider keys", "pos": [620, 250], "size": [150, 60],
+    { "id": "fla_data", "type": "database", "label": "./data/freellmapi", "sublabel": "encrypted provider keys", "pos": [640, 250], "size": [150, 60],
       "sources": [
-        { "path": "docker-compose.yml", "line": 13, "end_line": 15, "label": "bind mount" }
+        { "path": "docker-compose.yml", "line": 14, "end_line": 16, "label": "bind mount" }
       ] },
-    { "id": "envfile", "type": "security", "label": ".env", "sublabel": "secrets, user-only", "pos": [470, 250], "size": [120, 60],
+    { "id": "envfile", "type": "security", "label": ".env", "sublabel": "secrets, user-only", "pos": [490, 250], "size": [120, 60],
       "sources": [
-        { "path": "docker-compose.yml", "line": 7, "label": "env_file for freellmapi" },
-        { "path": "docker-compose.yml", "line": 49, "end_line": 51, "label": "interpolated into open-webui" }
+        { "path": "docker-compose.yml", "line": 8, "label": "env_file for freellmapi" },
+        { "path": "docker-compose.yml", "line": 50, "end_line": 52, "label": "interpolated into open-webui" }
       ] },
-    { "id": "init", "type": "backend", "label": "init script", "sublabel": "init.sh / init.cmd", "pos": [470, 390], "size": [120, 60],
+    { "id": "init", "type": "backend", "label": "init script", "sublabel": "init.sh / init.cmd", "pos": [490, 390], "size": [120, 60],
       "sources": [
         { "path": "scripts/init.sh", "line": 11, "end_line": 14, "label": "refuses to overwrite" },
         { "path": "scripts/init.sh", "line": 36, "end_line": 40, "label": "writes keys, chmod 600" },
@@ -51,11 +52,13 @@
       ] }
   ],
   "boundaries": [
-    { "kind": "security-group", "label": "Docker Compose · published on 127.0.0.1 only", "wraps": ["openwebui", "freellmapi"], "pad": 20 },
+    { "kind": "region", "label": "Docker Compose network", "wraps": ["openwebui", "freellmapi"], "pad": 22 },
+    { "kind": "security-group", "label": "127.0.0.1 only", "wraps": ["freellmapi"], "pad": 10 },
     { "kind": "region", "label": "project folder (gitignored)", "wraps": ["owui_data", "envfile", "fla_data"], "pad": 16 }
   ],
   "connections": [
     { "from": "browser", "to": "openwebui", "label": "localhost:3000", "variant": "emphasis" },
+    { "from": "internet", "to": "openwebui", "label": "forwarded :3000", "variant": "emphasis", "toSide": "left" },
     { "from": "openwebui", "to": "freellmapi", "label": "/v1 chat + images", "variant": "emphasis" },
     { "from": "freellmapi", "to": "providers", "label": "provider APIs", "variant": "emphasis" },
     { "from": "browser", "to": "freellmapi", "label": "dashboard localhost:3001", "fromSide": "top", "toSide": "top" },
@@ -67,7 +70,8 @@
   ],
   "cards": [
     { "dot": "cyan", "title": "Request path", "items": ["Open WebUI sends chat and image requests to FreeLLMAPI with the unified key", "FreeLLMAPI model auto picks a free provider", "Open WebUI starts only after FreeLLMAPI is healthy"] },
-    { "dot": "rose", "title": "Secrets", "items": [".env holds ENCRYPTION_KEY, WEBUI_SECRET_KEY and the unified key", "init refuses to overwrite an existing .env", "Never change ENCRYPTION_KEY: stored provider keys become unreadable"] },
-    { "dot": "amber", "title": "Good to know", "items": ["Open WebUI copies env settings into its DB on first start only", "Pollinations allows 1 image per 45 s; long prompts can get 503", "smoke-test checks both services, /v1/models, chat and images"] }
+    { "dot": "rose", "title": "Exposure", "items": ["Only Open WebUI (3000) listens on the network; the router forwards it", "FreeLLMAPI (3001, dashboard with provider keys) stays on 127.0.0.1", "No HTTPS yet: logins and chats cross the internet unencrypted"] },
+    { "dot": "violet", "title": "Secrets", "items": [".env holds ENCRYPTION_KEY, WEBUI_SECRET_KEY and the unified key", "init refuses to overwrite an existing .env", "Never change ENCRYPTION_KEY: stored provider keys become unreadable"] },
+    { "dot": "amber", "title": "Good to know", "items": ["Open WebUI copies env settings into its DB on first start only", "Pollinations allows 1 image per 45 s; long prompts can get 503", "smoke-test checks the stack, /v1/models, chat and images"] }
   ]
 }

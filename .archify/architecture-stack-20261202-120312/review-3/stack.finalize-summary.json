@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/candidate.json",
+    "sha256": "1fb737ff5326743a6d2a6c17651bd1196ab4c28f45ec024c5ada9f26f8bcffd2",
+    "bytes": 5623
+  },
+  "artifact": {
+    "path": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/stack.html",
+    "sha256": "9b81f14c87c704a7501b31c5304834c6b74325b0408109784af0e6fbf3ffba85",
+    "bytes": 853182
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/review-3/stack.finalize.json",
+    "summaryReceipt": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/review-3/stack.finalize-summary.json",
+    "browserCheckReceipt": "/home/asif/Documents/Open+AI LLM UI/.archify/architecture-stack-20261202-120312/review-3/stack.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.4",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "severity": "normal",
+    "summary": "Defaults Explainer to lightweight offer mode with opt-in proactive and opt-out on-demand, and links contributor card replies to archify.si.",
+    "checkedAt": "2026-12-02T09:03:33.072Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.4. A previous check at 2026-12-02T09:03:33.072Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2580,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
