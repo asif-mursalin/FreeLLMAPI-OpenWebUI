@@ -10,8 +10,9 @@ Docker on this machine only, on Linux or on Windows with Docker Desktop.
 | Open WebUI | <http://localhost:3000> | Chat and image generation |
 | FreeLLMAPI dashboard | <http://localhost:3001> | Provider keys, models, the unified key |
 
-Both are published on `127.0.0.1` only, so other devices on your network can't
-reach them. Data lives in `./data/` in this folder (gitignored). See
+Open WebUI listens on every network interface (port 3000), so you can forward it
+from your router for access from outside. The FreeLLMAPI dashboard stays on
+`127.0.0.1` only, so no other device can reach it or your provider keys. Data lives in `./data/` in this folder (gitignored). See
 [SPEC.md](SPEC.md) for the full design.
 
 **Setup guides for each system:**

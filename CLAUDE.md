@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 There is no application code here. The repo is a Docker Compose deployment of two pinned upstream images, plus setup and verification scripts for Linux (Bash) and Windows (PowerShell 5.1+ with `.cmd` launchers):
 
 - **FreeLLMAPI** (`ghcr.io/tashfeenahmed/freellmapi`): a single OpenAI-compatible `/v1` API in front of many free LLM providers. Its dashboard and API are both on `127.0.0.1:3001`.
-- **Open WebUI** (`ghcr.io/open-webui/open-webui`): the chat and image UI, on `127.0.0.1:3000`, which maps to 8080 inside the container. It reaches FreeLLMAPI at `http://freellmapi:3001/v1` over the compose network and uses the same base URL and key for chat and images.
+- **Open WebUI** (`ghcr.io/open-webui/open-webui`): the chat and image UI, on port 3000 on **all interfaces** (meant to be forwarded from the router for public access; HTTPS is planned), which maps to 8080 inside the container. It reaches FreeLLMAPI at `http://freellmapi:3001/v1` over the compose network and uses the same base URL and key for chat and images.
 
 `SPEC.md` is the source of truth for the design, boundaries and the Windows phase. `tasks/plan.md` and `tasks/todo.md` track the spec → plan → build workflow; Checkpoint E, a real run on Windows, is still open. `README.md` is a hub; the setup steps live in `docs/SETUP-LINUX.md` and `docs/SETUP-WINDOWS.md`.
 
@@ -42,7 +42,7 @@ Pollinations, the free image provider, allows **1 image per 45 s** and returns 4
 
 ## Conventions
 
-- Image tags are pinned through `FREELLMAPI_TAG` and `OPENWEBUI_TAG` in `.env`. Never use `:latest`. Every published port is bound to `127.0.0.1`. `compose.test.sh` enforces both.
+- Image tags are pinned through `FREELLMAPI_TAG` and `OPENWEBUI_TAG` in `.env`. Never use `:latest`. FreeLLMAPI (3001, dashboard with provider keys) must stay on `127.0.0.1`; `open-webui:3000` is the only port published beyond it. `compose.test.sh` enforces both.
 - Scripts print one `[ok]   …` or `[fail] …` line per check and exit non-zero on any failure. Keep `.sh` and `.ps1` in step: `windows.test.sh` checks that the check names in `smoke-test.ps1` and `smoke-test.sh` match.
 - **PowerShell 5.1 pitfalls** (enforced by `windows.test.sh`):
   - ASCII-only files, `#Requires -Version 5.1`, no syntax that only PS7 has (`&&`, `||`, `??`, ternary, `-AsHashtable`, `-SkipHttpErrorCheck`).
