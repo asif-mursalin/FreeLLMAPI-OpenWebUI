@@ -15,6 +15,11 @@ from your router for access from outside. The FreeLLMAPI dashboard stays on
 `127.0.0.1` only, so no other device can reach it or your provider keys. Data lives in `./data/` in this folder (gitignored). See
 [SPEC.md](SPEC.md) for the full design.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/freellmapi-open-webui-stack-dark.svg">
+  <img alt="Architecture: your browser and internet users (through a router port forward) reach Open WebUI on port 3000; Open WebUI calls FreeLLMAPI's /v1 API over the Docker Compose network; FreeLLMAPI (127.0.0.1 only) calls the free LLM providers. Both store data under ./data/ and read secrets from .env, which the init script creates once." src="docs/freellmapi-open-webui-stack-light.svg">
+</picture>
+
 **Setup guides for each system:**
 - [Windows setup](docs/SETUP-WINDOWS.md)
 - [Linux setup](docs/SETUP-LINUX.md)
