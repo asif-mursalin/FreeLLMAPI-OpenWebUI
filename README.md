@@ -3,7 +3,7 @@
 A chat and image-generation UI ([Open WebUI](https://github.com/open-webui/open-webui))
 in front of [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), which
 combines many free LLM providers behind one OpenAI-compatible API. Both run in
-Docker on this machine only.
+Docker on this machine only, on Linux or on Windows with Docker Desktop.
 
 | Service | URL | What it's for |
 |---|---|---|
@@ -14,100 +14,15 @@ Both are published on `127.0.0.1` only, so other devices on your network can't
 reach them. Data lives in `./data/` in this folder (gitignored). See
 [SPEC.md](SPEC.md) for the full design.
 
-## Prerequisites
+**Setup guides for each system:**
+- [Windows setup](docs/SETUP-WINDOWS.md)
+- [Linux setup](docs/SETUP-LINUX.md)
 
-- Docker with Compose v2+ (`docker compose version`)
-- `bash`, `curl`, `jq` and `openssl` (for the scripts)
-- About 7 GB of disk for the images. Open WebUI alone is about 6.4 GB.
-
-## First-time setup
-
-The order matters: Open WebUI copies its settings into its database the first
-time it starts, so it must start **after** the unified key is in `.env`.
-
-1. **Create `.env` with fresh secrets.** This refuses to run if `.env` already
-   exists, and never prints the secrets.
-
-   ```bash
-   ./scripts/init.sh
-   ```
-
-2. **Start FreeLLMAPI on its own.**
-
-   ```bash
-   docker compose up -d freellmapi
-   docker compose ps
-   ```
-
-   Wait until it shows `healthy`.
-
-3. **Set up the dashboard** at <http://localhost:3001>.
-   - Create your dashboard account. The first-run **setup code** printed in
-     `docker compose logs -f freellmapi` is only for this step. It is **not**
-     the unified key.
-   - On **Keys**, add provider keys. Make sure at least one provider can make
-     images: check **Models → Image**. Pollinations works without a key, but
-     see [Image generation](#image-generation) for its limits.
-   - Copy your **unified key** (it starts with `freellmapi-`).
-
-4. **Paste the unified key into `.env`** as `FREELLMAPI_API_KEY=…`.
-
-5. **Start everything.**
-
-   ```bash
-   docker compose up -d
-   ```
-
-6. **Create your Open WebUI admin** at <http://localhost:3000>. The first
-   account becomes admin. After that, signup is closed.
-
-7. **Check it all works.**
-
-   ```bash
-   ./scripts/smoke-test.sh
-   ```
-
-## Everyday commands
-
-```bash
-# Start / stop / status
-docker compose up -d
-docker compose down
-docker compose ps
-
-# Logs
-docker compose logs -f freellmapi
-docker compose logs -f open-webui
-
-# Validate config
-docker compose config --quiet
-
-# Smoke test (health + model list + one chat completion + one image)
-./scripts/smoke-test.sh
-
-# Script tests
-./tests/init.test.sh
-./tests/compose.test.sh
-./tests/smoke.test.sh
-```
-
-`./tests/smoke.test.sh` briefly stops Open WebUI to check that the smoke test
-catches it, then starts it again.
-
-### Smoke test
-
-`./scripts/smoke-test.sh` prints one `[ok]`/`[fail]` line per check and exits 0
-only if all pass. It checks the compose config, pinned tags, localhost-only
-ports, that both containers are healthy, that Open WebUI can reach FreeLLMAPI,
-`/v1/models`, one chat completion and one image. It reads the key from `.env`
-and never prints it.
-
-The image check counts against the Pollinations limit (below). To skip it, for
-example right after making an image yourself:
-
-```bash
-SMOKE_SKIP_IMAGE=1 ./scripts/smoke-test.sh
-```
+**Contents:**
+[Image generation](#image-generation) ·
+[Upgrading](#upgrading) ·
+[Troubleshooting](#troubleshooting) ·
+[Data and secrets](#data-and-secrets)
 
 ## Image generation
 
@@ -138,7 +53,7 @@ If Pollinations is your only image provider:
    docker compose pull && docker compose up -d
    ```
 
-4. Run `./scripts/smoke-test.sh`.
+4. Run `./scripts/smoke-test.sh` (on Windows: `scripts\smoke-test.cmd`).
 
 ## Troubleshooting
 
@@ -151,7 +66,8 @@ database wins. Change settings in Open WebUI under **Admin → Settings** instea
 
 To start Open WebUI over from scratch instead, which **deletes all accounts and
 chats**, stop it and remove its database, uploads and vector store. The files
-are owned by root (the image runs as root), so this needs `sudo`:
+are owned by root (the image runs as root), so on Linux this needs `sudo`
+(on Windows, see the [PowerShell version](docs/SETUP-WINDOWS.md#everyday-use-on-windows)):
 
 ```bash
 docker compose stop open-webui
@@ -165,14 +81,15 @@ Keeping `./data/open-webui/cache` avoids downloading the embedding model again.
 
 FreeLLMAPI encrypts your provider keys with `ENCRYPTION_KEY`. If it changes,
 the stored keys can't be read any more and you'd have to add them all again.
-Never run `init.sh` again on a working install, and keep a safe copy of `.env`.
+Never run `init.sh` (or `init.cmd`) again on a working install, and keep a safe
+copy of `.env`.
 
 ### Open WebUI shows no models
 
 - Check `FREELLMAPI_API_KEY` in `.env` is the unified key, not the setup code.
 - If you added the key after Open WebUI's first start, set it under
   **Admin → Settings → Connections** (see above).
-- Run `./scripts/smoke-test.sh` to see which step fails.
+- Run `./scripts/smoke-test.sh` (on Windows: `scripts\smoke-test.cmd`) to see which step fails.
 
 ### Chat replies include the model's "thinking"
 
@@ -181,12 +98,14 @@ reasoning text. Pick a specific model in the model picker if that bothers you.
 
 ## Data and secrets
 
-- `./data/freellmapi`: FreeLLMAPI's database (owned by your user, UID 1000).
-- `./data/open-webui`: Open WebUI's database, uploads and model cache (owned
-  by root).
+- `./data/freellmapi`: FreeLLMAPI's database, including your encrypted
+  provider keys. On Linux it's owned by your user (UID 1000).
+- `./data/open-webui`: Open WebUI's accounts, chats, uploads and model cache.
+  On Linux it's owned by root.
 - `.env`: all secrets (`ENCRYPTION_KEY`, `WEBUI_SECRET_KEY`,
-  `FREELLMAPI_API_KEY`). It's gitignored and created with mode 600. Never
-  commit it or paste it anywhere.
+  `FREELLMAPI_API_KEY`). It's gitignored, and readable only by you (mode 600
+  on Linux, a user-only permission on Windows). Never commit it or paste it
+  anywhere.
 
 Data persists across `docker compose down` and `docker compose up -d`.
 `docker compose down -v` doesn't delete it either, because it's in `./data/`

@@ -36,7 +36,7 @@ post() {  # post <path> <json> <max-seconds>
     -H 'Content-Type: application/json' -d "$2" 2>/dev/null)" || HTTP_CODE="000"
 }
 retryable() { [ "$HTTP_CODE" = 000 ] || [ "$HTTP_CODE" = 402 ] || [ "$HTTP_CODE" = 429 ] || [ "${HTTP_CODE:0:1}" = 5 ]; }
-error_snippet() { jq -r '.error.message? // .error? // empty' "$BODY_FILE" 2>/dev/null | head -c 200 | redact; }
+error_snippet() { jq -r '.error.message? // .error? // empty' "$BODY_FILE" 2>/dev/null | redact | head -c 200; }
 
 # --- static ------------------------------------------------------------------
 if cfg="$(docker compose config --format json 2>/dev/null)"; then

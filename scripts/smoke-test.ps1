@@ -18,15 +18,27 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'   # makes Invoke-WebRequest much faster on 5.1
 
 $Root = Split-Path -Parent $PSScriptRoot
-Set-Location -LiteralPath $Root
+Push-Location -LiteralPath $Root   # docker compose finds the project from here
 $Api = 'http://127.0.0.1:3001'
 $WebUi = 'http://127.0.0.1:3000'
 $script:Failures = 0
 function Pass([string]$m) { Write-Host "[ok]   $m" }
 function Fail([string]$m) { Write-Host "[fail] $m"; $script:Failures++ }
 function Skip([string]$m) { Write-Host "[skip] $m" }
+function Exit-Smoke([int]$Code) { Pop-Location; exit $Code }   # back to the caller's folder
 
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Host "[fail] 'docker' is not installed"; exit 1 }
+# Any unexpected error counts as a failed check, so the script can never
+# report success after silently skipping one. The key is hidden.
+trap {
+    $msg = [string]$_.Exception.Message
+    $k = Get-Variable -Name Key -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+    if ($k) { $msg = $msg.Replace($k, 'freellmapi-***') }
+    Write-Host "[fail] unexpected error: $msg"
+    $script:Failures++
+    continue
+}
+
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Host "[fail] 'docker' is not installed"; Exit-Smoke 1 }
 
 function Get-EnvValue([string]$Name) {
     $path = Join-Path $Root '.env'
@@ -87,16 +99,19 @@ function Invoke-Api([string]$Method, [string]$Url, [string]$Body, [int]$TimeoutS
     }
 }
 function Test-Retryable([int]$Status) { return ($Status -eq 0) -or ($Status -eq 402) -or ($Status -eq 429) -or ($Status -ge 500) }
-function ConvertFrom-JsonSafe([string]$Text) { try { return ($Text | ConvertFrom-Json) } catch { return $null } }
+function ConvertFrom-JsonSafe([string]$Text) {
+    if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
+    try { return ($Text | ConvertFrom-Json) } catch { return $null }
+}
 function Get-ErrorSnippet([string]$Body) {
     $j = ConvertFrom-JsonSafe $Body
     $err = Get-Prop $j 'error'
     $msg = Get-Prop $err 'message'
     if ($null -eq $msg) { $msg = $err }
     if ($null -eq $msg) { return '' }
-    $msg = [string]$msg
+    $msg = Hide-Key ([string]$msg)   # hide first, so a cut can't leave part of the key
     if ($msg.Length -gt 200) { $msg = $msg.Substring(0, 200) }
-    return (Hide-Key $msg)
+    return $msg
 }
 
 # --- static ------------------------------------------------------------------
@@ -126,7 +141,7 @@ if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
     $listeners = @(Get-NetTCPConnection -State Listen -LocalPort 3000, 3001 -ErrorAction SilentlyContinue |
         ForEach-Object { "$($_.LocalAddress):$($_.LocalPort)" } | Sort-Object -Unique)
     if ($listeners.Count -eq 0) {
-        Skip "listening-port check (no listener on 3000/3001 visible to Get-NetTCPConnection)"
+        Fail "ports 3000/3001 listen on 127.0.0.1 only (found: none visible to Get-NetTCPConnection)"
     }
     elseif (@($listeners | Where-Object { $_ -notmatch '^127\.0\.0\.1:' }).Count -eq 0) {
         Pass "ports 3000/3001 listen on 127.0.0.1 only"
@@ -160,7 +175,7 @@ if (-not $Key) {
     Fail "FREELLMAPI_API_KEY is set in .env (copy the unified key from the dashboard at $Api)"
     Write-Host ''
     Write-Host "$($script:Failures) check(s) failed."
-    exit 1
+    Exit-Smoke 1
 }
 Pass "FREELLMAPI_API_KEY is set in .env"
 
@@ -205,4 +220,4 @@ else {
 
 Write-Host ''
 if ($script:Failures -eq 0) { Write-Host 'All smoke checks passed.' } else { Write-Host "$($script:Failures) check(s) failed." }
-exit ([int]($script:Failures -gt 0))
+Exit-Smoke ([int]($script:Failures -gt 0))

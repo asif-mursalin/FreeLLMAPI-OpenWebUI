@@ -353,7 +353,7 @@ Criteria 2–4 stay open until you run them on a Windows machine.
 | `.env` written with a BOM or CRLF breaks `docker compose` | Write with `UTF8Encoding($false)` and `\n`. The Windows test checks the bytes. |
 | Git `core.autocrlf=true` converts `.sh`/`.env.example` to CRLF on Windows | `.gitattributes` pins line endings per file type. |
 | FreeLLMAPI (UID 1000) writing to a bind mount on a Windows path | Docker Desktop's Windows file sharing doesn't enforce UIDs. Verify during the Windows run, and note that the project folder can also live in WSL for speed. |
-| Docker Desktop's ports show up under a different process, or not at all, in `Get-NetTCPConnection` | Check the local address only. `[skip]` if nothing is found rather than failing. |
+| Docker Desktop's ports show up under a different process, or not at all, in `Get-NetTCPConnection` | Check the local address only. If no listener is visible, report `[fail]` like `smoke-test.sh` (changed after review: a check that can only skip proves nothing). `[skip]` only when the cmdlet is missing. Confirm at Checkpoint E. |
 
 ## Out of Scope
 
