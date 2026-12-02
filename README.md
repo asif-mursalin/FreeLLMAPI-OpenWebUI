@@ -138,11 +138,6 @@ SMOKE_SKIP_IMAGE=1 ./scripts/smoke-test.sh
 
 ## Windows (Docker Desktop)
 
-> **Status:** the Windows scripts have not been run on Windows yet. They pass
-> the static checks in `./tests/windows.test.sh`, but the first real run is
-> still pending (Checkpoint E in [tasks/todo.md](tasks/todo.md)). Please report
-> anything that doesn't work.
-
 ### Setup on Windows
 
 1. **Install Docker Desktop** from

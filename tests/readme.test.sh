@@ -34,7 +34,6 @@ for c in "${wcmds[@]}"; do has "README has Windows command: $c" "$c"; done
 has "README shows SMOKE_SKIP_IMAGE in PowerShell" '$env:SMOKE_SKIP_IMAGE = "1"; scripts\smoke-test.cmd'
 has "README shows SMOKE_SKIP_IMAGE in cmd (quoted)" 'set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd'
 has "README has a Windows section"               "## Windows (Docker Desktop)"
-has "README says Windows is not yet verified"    "not been run on Windows yet"
 has "README: WSL projects use the Linux scripts" "use the Linux scripts from a WSL shell"
 has "README: clear SMOKE_SKIP_IMAGE (PowerShell)" "Remove-Item Env:SMOKE_SKIP_IMAGE"
 has "README: clear SMOKE_SKIP_IMAGE (cmd)"        'set "SMOKE_SKIP_IMAGE="'
@@ -67,6 +66,10 @@ for doc in "${DOCS[@]}"; do   # links are relative to the file they're in
   done < <(grep -ohE '\]\([^)#]+' "$doc" | sed -E 's/^\]\(//' | grep -vE '^[a-z]+://')
 done
 [ -z "$bad" ] && pass "all local links resolve" || fail "all local links resolve (missing:$bad)"
+
+# No test results or task tracking in the docs (that belongs in tasks/).
+if grep -qiE 'checkpoint|tasks/todo\.md|tasks/plan\.md|not been run on windows|status:\*\*' "${DOCS[@]}" 2>/dev/null; then
+  fail "docs contain no test results or task tracking"; else pass "docs contain no test results or task tracking"; fi
 
 # No secrets (in any doc).
 if grep -qE '[0-9a-f]{64}|freellmapi-[A-Za-z0-9_-]{20,}' "${DOCS[@]}" 2>/dev/null; then

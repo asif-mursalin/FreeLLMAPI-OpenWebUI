@@ -10,11 +10,6 @@ Back to [README.md](../README.md).
 
 ## Windows (Docker Desktop)
 
-> **Status:** the Windows scripts have not been run on Windows yet. They pass
-> the static checks in `./tests/windows.test.sh`, but the first real run is
-> still pending (Checkpoint E in [tasks/todo.md](../tasks/todo.md)). Please report
-> anything that doesn't work.
-
 ## First-time setup
 
 The order matters: Open WebUI copies its settings into its database the first
