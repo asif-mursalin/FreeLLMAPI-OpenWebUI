@@ -90,8 +90,16 @@ done
 if grep -qiE 'checkpoint|tasks/todo\.md|tasks/plan\.md|not been run on windows|status:\*\*' "${DOCS[@]}" 2>/dev/null; then
   fail "docs contain no test results or task tracking"; else pass "docs contain no test results or task tracking"; fi
 
-# No secrets (in any doc).
-if grep -qE '[0-9a-f]{64}|freellmapi-[A-Za-z0-9_-]{20,}' "${DOCS[@]}" 2>/dev/null; then
+# Images the README shows (src / srcset) exist.
+missing=""
+for img in $(grep -ohE '(src|srcset)="[^"]+"' README.md | sed -E 's/^[a-z]+="//; s/"$//' | grep -vE '^[a-z]+://'); do
+  [ -e "$img" ] || missing="$missing $img"
+done
+[ -z "$missing" ] && pass "README images exist" || fail "README images exist (missing:$missing)"
+
+# No secrets (in any doc). A unified key isn't followed by '.', so file names
+# like freellmapi-open-webui-stack-dark.svg don't count.
+if grep -qE '[0-9a-f]{64}|freellmapi-[A-Za-z0-9_-]{20,}([^A-Za-z0-9_.-]|$)' "${DOCS[@]}" 2>/dev/null; then
   fail "no secret-looking values"; else pass "no secret-looking values"; fi
 
 echo
