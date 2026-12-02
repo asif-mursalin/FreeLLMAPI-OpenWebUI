@@ -212,19 +212,20 @@ See [`plan.md` → Phase 2](plan.md#phase-2-windows-support) and [`SPEC.md` → 
 **Description:** Add a "Windows (Docker Desktop)" section to the README. It covers the prerequisites, the `.cmd` commands from cmd and PowerShell, how to set `SMOKE_SKIP_IMAGE` in each shell (with quotes in cmd), and a note that Windows is unverified until Checkpoint E.
 
 **Acceptance criteria:**
-- [ ] Every Windows command in SPEC Phase 2 → Commands appears verbatim in the README.
-- [ ] `readme.test.sh` checks those commands as well.
+- [x] Every Windows command in SPEC Phase 2 → Commands appears verbatim in the README.
+- [x] `readme.test.sh` checks those commands as well.
 
 **Verification:**
-- [ ] *(here)* `./tests/readme.test.sh` fails before the section exists and passes after
+- [x] *(here)* `./tests/readme.test.sh` fails before the section exists and passes after
 
 **Dependencies:** Tasks 8, 9
 **Files:** `README.md`, `tests/readme.test.sh`
+**Status:** Done. `./tests/readme.test.sh` → 39/39: every SPEC Phase 2 Windows command appears verbatim, `SMOKE_SKIP_IMAGE` is shown for both shells (quoted in cmd), and the "not run on Windows yet" status is stated. The section also covers saving `.env` in Notepad as UTF-8 without BOM, cloning rather than downloading a ZIP, keeping the project in WSL for speed, and a PowerShell reset command that needs no sudo.
 **Scope:** XS
 
 ### ✅ Checkpoint D: Done here
-- [ ] `./tests/windows.test.sh` passes
-- [ ] All phase-1 tests still pass
+- [x] `./tests/windows.test.sh` passes (55/55)
+- [x] All phase-1 tests still pass (init 17, compose 31, readme 39; smoke 6 at Task 5, scripts unchanged since)
 - [ ] Your review of the `.ps1` scripts
 
 ### ⏳ Checkpoint E: Verified on Windows (needs a Windows machine)

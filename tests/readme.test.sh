@@ -19,6 +19,16 @@ mapfile -t cmds < <(sed -n '/^## Commands/,/^## Project Structure/p' SPEC.md \
 [ "${#cmds[@]}" -ge 10 ] && pass "found ${#cmds[@]} commands in SPEC.md" || fail "found commands in SPEC.md"
 for c in "${cmds[@]}"; do has "README has command: $c" "$c"; done
 
+# Every Windows command from SPEC.md's Phase 2 Commands block, verbatim.
+mapfile -t wcmds < <(sed -n '/^### Commands (Windows)/,/^### New files/p' SPEC.md \
+  | sed -n '/^```powershell/,/^```$/p' | grep -vE '^```|^#|^[[:space:]]*$')
+[ "${#wcmds[@]}" -ge 5 ] && pass "found ${#wcmds[@]} Windows commands in SPEC.md" || fail "found Windows commands in SPEC.md"
+for c in "${wcmds[@]}"; do has "README has Windows command: $c" "$c"; done
+has "README shows SMOKE_SKIP_IMAGE in PowerShell" '$env:SMOKE_SKIP_IMAGE = "1"; scripts\smoke-test.cmd'
+has "README shows SMOKE_SKIP_IMAGE in cmd (quoted)" 'set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd'
+has "README has a Windows section"               "## Windows (Docker Desktop)"
+has "README says Windows is not yet verified"    "not been run on Windows yet"
+
 # Bootstrap order and key topics.
 has "starts freellmapi alone first"             "docker compose up -d freellmapi"
 has "links the FreeLLMAPI dashboard"            "http://localhost:3001"

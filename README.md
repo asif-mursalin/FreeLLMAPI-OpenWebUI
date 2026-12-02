@@ -109,6 +109,68 @@ example right after making an image yourself:
 SMOKE_SKIP_IMAGE=1 ./scripts/smoke-test.sh
 ```
 
+## Windows (Docker Desktop)
+
+> **Status:** the Windows scripts have not been run on Windows yet. They pass
+> the static checks in `./tests/windows.test.sh`, but the first real run is
+> still pending (Checkpoint E in [tasks/todo.md](tasks/todo.md)). Please report
+> anything that doesn't work.
+
+**You need** Windows 10 or 11 with
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) (WSL 2
+backend). Nothing else: the scripts use the PowerShell built into Windows (5.1)
+and also work in PowerShell 7.
+
+Every `docker compose …` command above is the same on Windows. Only the two
+scripts differ, and each has a `.cmd` launcher that works from **cmd or
+PowerShell**. The launchers also avoid the "running scripts is disabled on this
+system" error, for that one run only.
+
+| Linux | Windows (cmd or PowerShell) |
+|---|---|
+| `./scripts/init.sh` | `scripts\init.cmd` |
+| `./scripts/smoke-test.sh` | `scripts\smoke-test.cmd` |
+| `./tests/init.test.sh` | `tests\init.test.cmd` |
+| `./tests/smoke.test.sh` | `tests\smoke.test.cmd` |
+
+First-time setup is the same as [above](#first-time-setup). In step 1, run
+`scripts\init.cmd` from the project folder. In step 7, run
+`scripts\smoke-test.cmd`.
+
+To skip the image call in the smoke test:
+
+```powershell
+# PowerShell
+$env:SMOKE_SKIP_IMAGE = "1"; scripts\smoke-test.cmd
+```
+
+```bat
+:: cmd (keep the quotes, or cmd stores "1 " with a trailing space)
+set "SMOKE_SKIP_IMAGE=1" && scripts\smoke-test.cmd
+```
+
+**Windows notes:**
+
+- `scripts\init.cmd` makes `.env` readable by your Windows user only. You can
+  still edit it in Notepad. Save it as **UTF-8**, not "UTF-8 with BOM", or
+  Docker Compose misreads the first setting.
+- Clone with Git rather than downloading a ZIP. `.gitattributes` gives every
+  file the line endings it needs, whatever your `core.autocrlf` setting.
+- `./data/` works in any folder. For faster disk access, keep the project
+  inside WSL, e.g. `\\wsl$\Ubuntu\home\you\...`. From a WSL shell you can then
+  use the Linux scripts as well.
+- To reset Open WebUI (see [Troubleshooting](#troubleshooting)), no `sudo` is
+  needed:
+
+  ```powershell
+  docker compose stop open-webui
+  Remove-Item -Recurse -Force .\data\open-webui\webui.db*, .\data\open-webui\uploads, .\data\open-webui\vector_db
+  docker compose up -d
+  ```
+
+- Static checks for the Windows files run on Linux, macOS or Git Bash:
+  `./tests/windows.test.sh`.
+
 ## Image generation
 
 In a chat, turn on image generation with the image button and ask for a picture.

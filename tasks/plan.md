@@ -138,11 +138,11 @@ The init and smoke slices are independent of each other. They run in sequence on
 - [x] **Task 9:** Smoke slice: `smoke-test.ps1`, `smoke-test.cmd`, `smoke.test.ps1`, `smoke.test.cmd` (M)
 
 ### Phase 2c: Docs
-- [ ] **Task 10:** README Windows section + `readme.test.sh` checks (XS)
+- [x] **Task 10:** README Windows section + `readme.test.sh` checks (XS)
 
 ### Checkpoint D: Done here
-- [ ] `./tests/windows.test.sh` passes
-- [ ] All phase-1 tests still pass (`init`, `compose`, `smoke`, `readme`)
+- [x] `./tests/windows.test.sh` passes
+- [x] All phase-1 tests still pass (`init`, `compose`, `smoke`, `readme`)
 - [ ] Your review of the `.ps1` scripts
 
 ### Checkpoint E: Verified on Windows (open until you have a Windows machine)
