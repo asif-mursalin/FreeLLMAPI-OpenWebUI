@@ -33,6 +33,8 @@ has "README: clear SMOKE_SKIP_IMAGE (PowerShell)" "Remove-Item Env:SMOKE_SKIP_IM
 has "README: clear SMOKE_SKIP_IMAGE (cmd)"        'set "SMOKE_SKIP_IMAGE="'
 has "README warns about OneDrive"                "OneDrive"
 has "README mentions Group Policy"               "Group Policy"
+has "README has step-by-step Windows setup"      "### Setup on Windows"
+has "README shows how to edit .env on Windows"   "notepad .env"
 
 # Bootstrap order and key topics.
 has "starts freellmapi alone first"             "docker compose up -d freellmapi"
