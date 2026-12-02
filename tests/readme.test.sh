@@ -39,7 +39,8 @@ has "README: clear SMOKE_SKIP_IMAGE (PowerShell)" "Remove-Item Env:SMOKE_SKIP_IM
 has "README: clear SMOKE_SKIP_IMAGE (cmd)"        'set "SMOKE_SKIP_IMAGE="'
 has "README warns about OneDrive"                "OneDrive"
 has "README mentions Group Policy"               "Group Policy"
-has "README has step-by-step Windows setup"      "### Setup on Windows"
+grep -qx '## First-time setup' docs/SETUP-WINDOWS.md && pass "Windows guide has step-by-step First-time setup" \
+  || fail "Windows guide has step-by-step First-time setup"
 has "README shows how to edit .env on Windows"   "notepad .env"
 
 # Bootstrap order and key topics.
@@ -77,6 +78,13 @@ good="$(sed -n '/^## Good to know/,/^## [^G]/p' docs/SETUP-WINDOWS.md 2>/dev/nul
 grep -qF 'faster disk access' <<<"$good" \
   && pass "docs/SETUP-WINDOWS.md has the WSL tip in a separate Good to know section" \
   || fail "docs/SETUP-WINDOWS.md has the WSL tip in a separate Good to know section"
+
+# README.md is the hub: the setup sections live only in the guides.
+dup=""
+for h in '## Prerequisites' '## First-time setup' '## Everyday commands' '### Smoke test' '## Windows (Docker Desktop)'; do
+  grep -qxF "$h" README.md && dup="$dup [$h]"
+done
+[ -z "$dup" ] && pass "README.md doesn't repeat the setup guides" || fail "README.md doesn't repeat the setup guides (found:$dup)"
 
 # No test results or task tracking in the docs (that belongs in tasks/).
 if grep -qiE 'checkpoint|tasks/todo\.md|tasks/plan\.md|not been run on windows|status:\*\*' "${DOCS[@]}" 2>/dev/null; then
