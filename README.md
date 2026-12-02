@@ -270,8 +270,7 @@ set "SMOKE_SKIP_IMAGE="
 - If your organisation sets the PowerShell execution policy through
   Group Policy, `-ExecutionPolicy Bypass` can't override it and the `.cmd`
   scripts won't run. Ask your IT team.
-- To reset Open WebUI (see [Troubleshooting](#troubleshooting)), no `sudo` is
-  needed:
+- To reset Open WebUI (see [Troubleshooting](#troubleshooting)):
 
   ```powershell
   docker compose stop open-webui
