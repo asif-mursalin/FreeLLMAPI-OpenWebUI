@@ -3,7 +3,7 @@
 A chat and image-generation UI ([Open WebUI](https://github.com/open-webui/open-webui))
 in front of [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), which
 combines many free LLM providers behind one OpenAI-compatible API. Both run in
-Docker on this machine only.
+Docker on this machine only, on Linux or on Windows with Docker Desktop.
 
 | Service | URL | What it's for |
 |---|---|---|
@@ -14,11 +14,27 @@ Both are published on `127.0.0.1` only, so other devices on your network can't
 reach them. Data lives in `./data/` in this folder (gitignored). See
 [SPEC.md](SPEC.md) for the full design.
 
+**Contents:**
+[Prerequisites](#prerequisites) ·
+[First-time setup](#first-time-setup) ·
+[Everyday commands](#everyday-commands) ·
+[Windows](#windows-docker-desktop) ·
+[Image generation](#image-generation) ·
+[Upgrading](#upgrading) ·
+[Troubleshooting](#troubleshooting) ·
+[Data and secrets](#data-and-secrets)
+
 ## Prerequisites
 
-- Docker with Compose v2+ (`docker compose version`)
-- `bash`, `curl`, `jq` and `openssl` (for the scripts)
+- **Linux:** Docker with Compose v2+ (`docker compose version`), plus `bash`,
+  `curl`, `jq` and `openssl` for the scripts.
+- **Windows:** Docker Desktop (WSL 2 backend). Nothing else; see
+  [Windows](#windows-docker-desktop).
 - About 7 GB of disk for the images. Open WebUI alone is about 6.4 GB.
+
+The commands below are for Linux. On Windows, every `docker compose …` command
+is the same, and the scripts have `.cmd` versions (see the
+[table](#windows-docker-desktop)).
 
 ## First-time setup
 
@@ -89,10 +105,17 @@ docker compose config --quiet
 ./tests/init.test.sh
 ./tests/compose.test.sh
 ./tests/smoke.test.sh
+./tests/readme.test.sh
+./tests/windows.test.sh
 ```
 
-`./tests/smoke.test.sh` briefly stops Open WebUI to check that the smoke test
-catches it, then starts it again.
+| Test | What it checks |
+|---|---|
+| `init.test.sh` | `init.sh` makes valid secrets, mode 600, never overwrites, never prints them (runs in a throwaway copy) |
+| `compose.test.sh` | The compose file: pinned tags, localhost-only ports, data in `./data/`, Open WebUI wiring |
+| `smoke.test.sh` | The smoke test itself. It briefly stops Open WebUI to check the failure is caught, then starts it again |
+| `readme.test.sh` | This README lists every command from the spec, and contains no secrets |
+| `windows.test.sh` | Static checks for the Windows files: line endings, launchers, PowerShell 5.1 syntax, same checks as the Linux scripts |
 
 ### Smoke test
 
@@ -229,7 +252,8 @@ database wins. Change settings in Open WebUI under **Admin → Settings** instea
 
 To start Open WebUI over from scratch instead, which **deletes all accounts and
 chats**, stop it and remove its database, uploads and vector store. The files
-are owned by root (the image runs as root), so this needs `sudo`:
+are owned by root (the image runs as root), so on Linux this needs `sudo`
+(on Windows, see the [PowerShell version](#windows-docker-desktop)):
 
 ```bash
 docker compose stop open-webui
@@ -243,7 +267,8 @@ Keeping `./data/open-webui/cache` avoids downloading the embedding model again.
 
 FreeLLMAPI encrypts your provider keys with `ENCRYPTION_KEY`. If it changes,
 the stored keys can't be read any more and you'd have to add them all again.
-Never run `init.sh` again on a working install, and keep a safe copy of `.env`.
+Never run `init.sh` (or `init.cmd`) again on a working install, and keep a safe
+copy of `.env`.
 
 ### Open WebUI shows no models
 
@@ -259,12 +284,14 @@ reasoning text. Pick a specific model in the model picker if that bothers you.
 
 ## Data and secrets
 
-- `./data/freellmapi`: FreeLLMAPI's database (owned by your user, UID 1000).
-- `./data/open-webui`: Open WebUI's database, uploads and model cache (owned
-  by root).
+- `./data/freellmapi`: FreeLLMAPI's database, including your encrypted
+  provider keys. On Linux it's owned by your user (UID 1000).
+- `./data/open-webui`: Open WebUI's accounts, chats, uploads and model cache.
+  On Linux it's owned by root.
 - `.env`: all secrets (`ENCRYPTION_KEY`, `WEBUI_SECRET_KEY`,
-  `FREELLMAPI_API_KEY`). It's gitignored and created with mode 600. Never
-  commit it or paste it anywhere.
+  `FREELLMAPI_API_KEY`). It's gitignored, and readable only by you (mode 600
+  on Linux, a user-only permission on Windows). Never commit it or paste it
+  anywhere.
 
 Data persists across `docker compose down` and `docker compose up -d`.
 `docker compose down -v` doesn't delete it either, because it's in `./data/`
