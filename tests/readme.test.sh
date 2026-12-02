@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the docs (README.md + SETUP-LINUX.md + SETUP-WINDOWS.md, combined)
+# Checks the docs (README.md + docs/SETUP-LINUX.md + docs/SETUP-WINDOWS.md, combined)
 # against SPEC.md: every command in the spec's Commands block appears verbatim,
 # the required topics are covered, local links resolve, and no secret-looking
 # values are present.  Usage: ./tests/readme.test.sh
@@ -10,12 +10,12 @@ cd "$ROOT"
 failures=0
 pass() { echo "[ok]   $1"; }
 fail() { echo "[fail] $1"; failures=$((failures + 1)); }
-DOCS=(README.md SETUP-LINUX.md SETUP-WINDOWS.md)
+DOCS=(README.md docs/SETUP-LINUX.md docs/SETUP-WINDOWS.md)
 docs_text() { cat "${DOCS[@]}" 2>/dev/null; }
 has() { docs_text | grep -qF -- "$2" && pass "$1" || fail "$1"; }
 
 [ -f README.md ] && pass "README.md exists" || fail "README.md exists"
-for d in SETUP-LINUX.md SETUP-WINDOWS.md; do
+for d in docs/SETUP-LINUX.md docs/SETUP-WINDOWS.md; do
   [ -f "$d" ] && pass "$d exists" || fail "$d exists"
   grep -qF "]($d)" README.md 2>/dev/null && pass "README.md links to $d" || fail "README.md links to $d"
 done
@@ -60,9 +60,12 @@ has "mentions localhost-only exposure"          "127.0.0.1"
 
 # Local links resolve (in every doc).
 bad=""
-while IFS= read -r link; do
-  [ -e "$link" ] || bad="$bad $link"
-done < <(grep -ohE '\]\([^)#]+' "${DOCS[@]}" 2>/dev/null | sed -E 's/^\]\(//' | grep -vE '^[a-z]+://')
+for doc in "${DOCS[@]}"; do   # links are relative to the file they're in
+  [ -f "$doc" ] || continue
+  while IFS= read -r link; do
+    [ -e "$(dirname "$doc")/$link" ] || bad="$bad $doc:$link"
+  done < <(grep -ohE '\]\([^)#]+' "$doc" | sed -E 's/^\]\(//' | grep -vE '^[a-z]+://')
+done
 [ -z "$bad" ] && pass "all local links resolve" || fail "all local links resolve (missing:$bad)"
 
 # No secrets (in any doc).

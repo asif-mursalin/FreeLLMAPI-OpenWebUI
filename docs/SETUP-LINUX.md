@@ -1,6 +1,6 @@
 # Linux setup
 
-Back to [README.md](README.md).
+Back to [README.md](../README.md).
 
 ## Prerequisites
 
@@ -39,7 +39,7 @@ time it starts, so it must start **after** the unified key is in `.env`.
      the unified key.
    - On **Keys**, add provider keys. Make sure at least one provider can make
      images: check **Models → Image**. Pollinations works without a key, but
-     see [Image generation](README.md#image-generation) for its limits.
+     see [Image generation](../README.md#image-generation) for its limits.
    - Copy your **unified key** (it starts with `freellmapi-`).
 
 4. **Paste the unified key into `.env`** as `FREELLMAPI_API_KEY=…`.

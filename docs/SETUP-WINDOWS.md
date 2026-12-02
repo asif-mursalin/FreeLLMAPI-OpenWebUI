@@ -1,6 +1,6 @@
 # Windows setup
 
-Back to [README.md](README.md).
+Back to [README.md](../README.md).
 
 ## Prerequisites
 
@@ -12,7 +12,7 @@ Back to [README.md](README.md).
 
 > **Status:** the Windows scripts have not been run on Windows yet. They pass
 > the static checks in `./tests/windows.test.sh`, but the first real run is
-> still pending (Checkpoint E in [tasks/todo.md](tasks/todo.md)). Please report
+> still pending (Checkpoint E in [tasks/todo.md](../tasks/todo.md)). Please report
 > anything that doesn't work.
 
 ## First-time setup
@@ -152,7 +152,7 @@ set "SMOKE_SKIP_IMAGE="
 - If your organisation sets the PowerShell execution policy through
   Group Policy, `-ExecutionPolicy Bypass` can't override it and the `.cmd`
   scripts won't run. Ask your IT team.
-- To reset Open WebUI (see [Troubleshooting](README.md#troubleshooting)), no `sudo` is
+- To reset Open WebUI (see [Troubleshooting](../README.md#troubleshooting)), no `sudo` is
   needed:
 
   ```powershell

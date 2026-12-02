@@ -25,8 +25,8 @@ reach them. Data lives in `./data/` in this folder (gitignored). See
 [Data and secrets](#data-and-secrets)
 
 **Setup guides for each system:**
-[Windows setup](SETUP-WINDOWS.md) ·
-[Linux setup](SETUP-LINUX.md)
+[Windows setup](docs/SETUP-WINDOWS.md) ·
+[Linux setup](docs/SETUP-LINUX.md)
 
 ## Prerequisites
 
